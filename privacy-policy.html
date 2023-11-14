@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — Ultrakill Web Port</title>
+  <style>
+    @font-face {
+      font-family: "VCR OSD Mono";
+      src: url("./assets/VCR_OSD_MONO.ttf") format("truetype");
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.025) 0px,
+          rgba(255, 255, 255, 0.025) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        #000000;
+      color: #ffffff;
+      font-family: "VCR OSD Mono", "Consolas", "Lucida Console", monospace;
+      line-height: 1.55;
+      -webkit-font-smoothing: none;
+    }
+
+    .doc-wrap {
+      max-width: 72ch;
+      margin: 0 auto;
+      padding: 36px 20px 56px;
+    }
+
+    .doc-panel {
+      background: #070405;
+      border: 2px solid #ffffff;
+      padding: 24px;
+    }
+
+    .doc-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 2px solid #ffffff;
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .doc-meta {
+      margin: 4px 0 0;
+      font-size: 0.78rem;
+      color: #b8b8b8;
+    }
+
+    h2 {
+      margin: 22px 0 8px;
+      font-size: 1rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #ffaf00;
+    }
+
+    p, li {
+      font-size: 0.86rem;
+      color: #e6e6e6;
+      margin: 0 0 10px;
+    }
+
+    ul {
+      margin: 0 0 12px;
+      padding-left: 20px;
+    }
+
+    a {
+      color: #ffffff;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid #3d3d3d;
+    }
+
+    .uk-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 12px;
+      border: 1px solid #8a8a8a;
+      background: #000000;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .uk-btn:hover {
+      border-color: #ffffff;
+      background: #1a1a1a;
+    }
+
+    code {
+      background: #141414;
+      border: 1px solid #3d3d3d;
+      padding: 1px 5px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <main class="doc-wrap">
+    <article class="doc-panel">
+      <header class="doc-head">
+        <div>
+          <h1>Privacy Policy</h1>
+          <p class="doc-meta">Ultrakill Web Port (<a href="https://hypamurhda.pages.dev">https://hypamurhda.pages.dev</a>) · Effective November 21, 2026</p>
+        </div>
+        <a class="uk-btn" href="/">Back to Launcher</a>
+      </header>
+
+      <p>
+        This Privacy Policy explains how <strong>Ultrakill Web Port</strong> handles browser storage and optional Google Drive cloud save synchronization.
+      </p>
+
+      <h2>1. Data Stored Locally in Your Browser</h2>
+      <p>
+        By default, Ultrakill Web Port runs completely locally in your browser without requiring an account. It stores:
+      </p>
+      <ul>
+        <li>Your game saves, progression ranks, and preferences in IndexedDB (<code>/idbfs</code>).</li>
+        <li>Launcher settings and sync timestamps in <code>localStorage</code>.</li>
+        <li>Downloaded WebAssembly and game data bundles in the browser Origin Private File System (OPFS) for faster reloads.</li>
+      </ul>
+
+      <h2>2. Optional Google Drive Sync &amp; Google User Data</h2>
+      <p>
+        If you explicitly click <strong>Connect Google Drive</strong>, you authorize Ultrakill Web Port using Google OAuth 2.0 with only the single non-sensitive scope:
+      </p>
+      <ul>
+        <li><code>https://www.googleapis.com/auth/drive.appdata</code></li>
+      </ul>
+      <p>
+        This scope limits access strictly to a hidden Application Data folder (<code>appDataFolder</code>) inside your own Google Drive. Ultrakill Web Port cannot see, read, edit, or delete your personal Drive files, documents, photos, or folders.
+      </p>
+      <p>
+        Your Google Drive data is used solely to compare timestamps and sync your <code>/idbfs/ultrakill-web-shared</code> save and preference files between your devices. Ultrakill Web Port does not read your email address, contacts, or profile, and does not sell, share, or use Google data for advertising or analytics.
+      </p>
+
+      <h2>3. Authentication Endpoint &amp; Cookies</h2>
+      <p>
+        When using Cloudflare Pages authentication at <code>/api/auth</code>, your Google OAuth authorization code is exchanged server-side for an access token and refresh token. Your Google refresh token is encrypted using AES-GCM and stored inside an <code>HttpOnly; SameSite=Lax; Secure</code> cookie on your own browser so sessions can refresh silently. No user save files, access tokens, or refresh tokens are stored in any server database or third-party service.
+      </p>
+
+      <h2>4. Limited Use Disclosure</h2>
+      <p>
+        Ultrakill Web Port's use and transfer of information received from Google APIs adheres to the
+        <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener noreferrer" target="_blank">Google API Services User Data Policy</a>,
+        including the Limited Use requirements.
+      </p>
+
+      <h2>5. Deleting Data &amp; Revoking Access</h2>
+      <ul>
+        <li>Click <strong>Disconnect</strong> in launcher Settings at any time to clear your auth cookie and revoke the token.</li>
+        <li>Remove app access anytime from your <a href="https://myaccount.google.com/permissions" rel="noopener noreferrer" target="_blank">Google Account Permissions</a> page (this also deletes the hidden AppData folder if selected).</li>
+        <li>Use <strong>Wipe All Data</strong> or <strong>Clear Cache</strong> in Settings to erase local IndexedDB and OPFS data from your browser.</li>
+      </ul>
+
+      <h2>6. Contact</h2>
+      <p>
+        Questions about this Privacy Policy or Ultrakill Web Port can be filed via the project repository at
+        <a href="https://github.com/NarmakTwo/ultrakill-web" rel="noopener noreferrer" target="_blank">github.com/NarmakTwo/ultrakill-web</a>.
+      </p>
+
+      <nav class="nav-links" aria-label="Legal navigation">
+        <a class="uk-btn" href="/">Ultrakill Web Port</a>
+        <a class="uk-btn" href="/tos">Terms of Service</a>
+      </nav>
+    </article>
+  </main>
+</body>
+</html>

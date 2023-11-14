@@ -1,0 +1,3394 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head><script src="jsd-bridge.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="google-site-verification" content="4DniQXmPvU2RP34EjdnJ9A-qH-TR881MGzCsEzQpKPA" />
+  <title>Ultrakill Web Port // Chapter Select</title>
+  <style>
+    @font-face {
+      font-family: "VCR OSD Mono";
+      src: url("./assets/VCR_OSD_MONO.ttf") format("truetype");
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --uk-bg: #000000;
+      --uk-panel: #070405;
+      --uk-surface: #0d0d0d;
+      --uk-hover: #1a1a1a;
+      --uk-ink: #ffffff;
+      --uk-muted: #a6a6a6;
+      --uk-locked-border: #3d3d3d;
+      --uk-locked-ink: #737373;
+      --uk-gold: #ffaf00;
+      --uk-gold-fill: rgba(255, 175, 0, 0.72);
+      --uk-gold-hover: rgba(255, 175, 0, 0.86);
+      --uk-assist: #4d99e6;
+      --uk-danger: #ff3b3b;
+      --uk-ok: #4cff00;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--uk-bg);
+      color: var(--uk-ink);
+      font-family: "VCR OSD Mono", "Consolas", "Lucida Console", monospace;
+      line-height: 1.35;
+      font-smooth: never;
+      -webkit-font-smoothing: none;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeSpeed;
+      image-rendering: pixelated;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 0;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.025) 0px,
+          rgba(255, 255, 255, 0.025) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        var(--uk-bg);
+    }
+
+    .terminal-frame {
+      width: 500px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transform-origin: center center;
+      transform: scale(var(--ui-scale, 1));
+    }
+
+    .terminal-header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .terminal-title {
+      margin: 0;
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--uk-ink);
+      line-height: 1.1;
+    }
+
+    .diff-trigger {
+      appearance: none;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--uk-ink);
+      font: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: border-color 140ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .diff-trigger:hover {
+      background: var(--uk-hover);
+      border-color: var(--uk-ink);
+    }
+
+    .diff-trigger:focus-visible,
+    .uk-row:focus-visible,
+    .uk-btn:focus-visible,
+    .slot-btn:focus-visible,
+    .toggle-btn:focus-visible,
+    input[type="range"]:focus-visible {
+      outline: 2px solid var(--uk-ink);
+      outline-offset: 2px;
+    }
+
+    .sub-subtitle {
+      margin: 0;
+      font-size: 0.84rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--uk-muted);
+    }
+
+    .view[hidden] {
+      display: none;
+    }
+
+    .chapter-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stack-gap {
+      height: 18px;
+    }
+
+    .uk-row {
+      width: 100%;
+      min-height: 44px;
+      padding: 6px 8px 6px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #000000;
+      border: 2px solid var(--uk-ink);
+      color: var(--uk-ink);
+      font: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      text-decoration: none;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 120ms cubic-bezier(0.16, 1, 0.3, 1), border-color 120ms cubic-bezier(0.16, 1, 0.3, 1), color 120ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .uk-row:hover:not(.is-locked):not([aria-disabled="true"]) {
+      background: var(--uk-hover);
+    }
+
+    .uk-row.is-gold {
+      background: var(--uk-gold-fill);
+      border-color: var(--uk-gold);
+      color: var(--uk-ink);
+    }
+
+    .uk-row.is-gold:hover {
+      background: var(--uk-gold-hover);
+    }
+
+    .uk-row.is-locked {
+      background: rgba(0, 0, 0, 0.55);
+      border-color: var(--uk-locked-border);
+      color: var(--uk-locked-ink);
+      cursor: not-allowed;
+    }
+
+    .uk-row.is-unbuilt {
+      border-color: var(--uk-locked-border);
+      color: var(--uk-muted);
+    }
+
+    .uk-row-label {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .uk-row-sub {
+      font-size: 0.74rem;
+      font-weight: 400;
+      letter-spacing: 0.05em;
+      color: var(--uk-muted);
+    }
+
+    .uk-row.is-gold .uk-row-sub {
+      color: #fff6de;
+    }
+
+    .uk-row-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .rank-box {
+      width: 28px;
+      height: 28px;
+      border: 2px solid var(--uk-ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1;
+      background: transparent;
+      color: var(--uk-ink);
+      flex-shrink: 0;
+    }
+
+    .rank-box.is-gold {
+      background: var(--uk-gold);
+      border-color: var(--uk-gold);
+      color: var(--uk-ink);
+    }
+
+    .rank-box.is-assist {
+      background: var(--uk-assist);
+      border-color: var(--uk-assist);
+      color: #000000;
+    }
+
+    .rank-box.is-wave {
+      width: auto;
+      min-width: 28px;
+      padding: 0 6px;
+      font-size: 0.78rem;
+    }
+
+    .utility-dock {
+      border-top: 1px solid #2e2e2e;
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dock-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .slot-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .dock-label {
+      font-size: 0.76rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--uk-muted);
+      margin-right: 4px;
+    }
+
+    .slot-btn {
+      appearance: none;
+      min-width: 28px;
+      height: 28px;
+      padding: 0 7px;
+      border: 1px solid #595959;
+      background: #000000;
+      color: var(--uk-muted);
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 120ms cubic-bezier(0.16, 1, 0.3, 1), color 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .slot-btn:hover {
+      border-color: var(--uk-ink);
+      color: var(--uk-ink);
+    }
+
+    .slot-btn[aria-pressed="true"] {
+      border-color: var(--uk-ink);
+      background: var(--uk-ink);
+      color: #000000;
+    }
+
+    .action-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .uk-btn {
+      appearance: none;
+      border: 1px solid #8a8a8a;
+      background: #000000;
+      color: var(--uk-ink);
+      font: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 6px 10px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: border-color 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms cubic-bezier(0.16, 1, 0.3, 1), color 120ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .uk-btn:hover:not(:disabled) {
+      border-color: var(--uk-ink);
+      background: var(--uk-hover);
+    }
+
+    .uk-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .uk-btn[hidden], .toggle-btn[hidden] {
+      display: none;
+    }
+
+    .uk-btn.is-danger {
+      border-color: #8f2a2a;
+      color: #ff9c9c;
+    }
+
+    .uk-btn.is-danger:hover {
+      border-color: var(--uk-danger);
+      background: #2b0909;
+      color: #ffffff;
+    }
+
+    .uk-btn.is-active {
+      background: var(--uk-ink);
+      border-color: var(--uk-ink);
+      color: #000000;
+    }
+
+    .uk-icon-btn {
+      width: 34px;
+      height: 31px;
+      padding: 6px;
+      flex-shrink: 0;
+    }
+
+    .uk-icon-btn svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .slot-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .cloud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .cloud-row[hidden] {
+      display: none;
+    }
+
+    .uk-input {
+      appearance: none;
+      border: 1px solid #8a8a8a;
+      background: #000000;
+      color: var(--uk-ink);
+      font: inherit;
+      font-size: 0.74rem;
+      padding: 5px 8px;
+      min-width: 0;
+      flex: 1 1 200px;
+    }
+
+    .uk-input:focus-visible {
+      outline: 2px solid var(--uk-ink);
+      outline-offset: 2px;
+    }
+
+    .credit-line {
+      text-align: center;
+      font-size: 0.74rem;
+      letter-spacing: 0.08em;
+      color: var(--uk-muted);
+      margin-top: 2px;
+    }
+
+    .status-line {
+      min-height: 20px;
+      font-size: 0.76rem;
+      letter-spacing: 0.05em;
+      color: var(--uk-muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .status-line[hidden] {
+      display: none;
+    }
+
+    .status-line.is-warn {
+      color: var(--uk-gold);
+    }
+
+    .inline-link {
+      appearance: none;
+      background: transparent;
+      border: none;
+      padding: 0;
+      font: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--uk-ink);
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .subview-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 2px solid var(--uk-ink);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+
+    .subview-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .layer-block {
+      border: 1px solid #3d3d3d;
+      padding: 10px;
+      margin-bottom: 10px;
+      background: rgba(8, 8, 8, 0.85);
+    }
+
+    .layer-block.is-gold {
+      border-color: var(--uk-gold);
+      background: rgba(255, 175, 0, 0.14);
+    }
+
+    .layer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+
+    .level-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .level-row {
+      min-height: 40px;
+      padding: 6px 8px 6px 10px;
+      font-size: 0.84rem;
+      border-width: 1px;
+    }
+
+    .level-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .secrets-pips {
+      display: inline-flex;
+      gap: 2px;
+      align-items: center;
+    }
+
+    .pip {
+      width: 7px;
+      height: 7px;
+      border: 1px solid #8a8a8a;
+      display: inline-block;
+    }
+
+    .pip.is-found {
+      background: var(--uk-ink);
+      border-color: var(--uk-ink);
+    }
+
+    .challenge-tag {
+      font-size: 0.68rem;
+      padding: 1px 4px;
+      border: 1px solid #595959;
+      color: var(--uk-muted);
+      letter-spacing: 0.06em;
+    }
+
+    .challenge-tag.is-done {
+      border-color: var(--uk-ink);
+      background: var(--uk-ink);
+      color: #000000;
+      font-weight: 700;
+    }
+
+    .panel-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 12px;
+      border: 1px solid #404040;
+      background: var(--uk-surface);
+    }
+
+    .control-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .control-name {
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .control-hint {
+      font-size: 0.72rem;
+      color: var(--uk-muted);
+    }
+
+    .range-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    input[type="range"] {
+      width: 110px;
+      accent-color: var(--uk-ink);
+      cursor: pointer;
+    }
+
+    .range-val {
+      min-width: 42px;
+      text-align: right;
+      font-size: 0.8rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .toggle-btn {
+      appearance: none;
+      min-width: 72px;
+      padding: 5px 10px;
+      border: 1px solid #8a8a8a;
+      background: #000000;
+      color: var(--uk-muted);
+      font: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .toggle-btn[aria-checked="true"] {
+      border-color: var(--uk-ink);
+      background: var(--uk-ink);
+      color: #000000;
+    }
+
+    .keymap-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 12px;
+      padding: 10px 12px;
+      border: 1px solid #404040;
+      background: var(--uk-surface);
+      font-size: 0.75rem;
+    }
+
+    .keymap-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .keymap-item kbd {
+      border: 1px solid #737373;
+      padding: 0 4px;
+      font: inherit;
+      font-size: 0.72rem;
+      color: var(--uk-ink);
+    }
+
+    #import-file {
+      display: none;
+    }
+
+    dialog.conflict-dialog {
+      margin: auto;
+      width: min(740px, calc(100vw - 24px));
+      max-width: 100%;
+      max-height: calc(100dvh - 24px);
+      overflow-y: auto;
+      padding: 16px;
+      border: 2px solid var(--uk-ink);
+      background: var(--uk-bg);
+      color: var(--uk-ink);
+      font-family: var(--uk-font);
+      border-radius: 0;
+    }
+
+    dialog.conflict-dialog::backdrop {
+      background: rgba(0, 0, 0, 0.88);
+    }
+
+    .conflict-head {
+      border-bottom: 2px solid var(--uk-ink);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+
+    .conflict-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .conflict-sub {
+      margin: 6px 0 0;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      letter-spacing: 0.05em;
+      color: var(--uk-muted);
+      text-transform: uppercase;
+    }
+
+    .conflict-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 680px) {
+      .conflict-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .conflict-card {
+      border: 2px solid #555555;
+      background: var(--uk-surface);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .conflict-card.is-recommended {
+      border-color: var(--uk-gold);
+    }
+
+    .conflict-card-head {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      border-bottom: 1px solid #3a3a3a;
+      padding-bottom: 8px;
+    }
+
+    .conflict-card-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .conflict-card-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .conflict-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .conflict-badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border: 1px solid var(--uk-ink);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .conflict-badge.is-latest {
+      border-color: var(--uk-gold);
+      background: var(--uk-gold);
+      color: #000000;
+    }
+
+    .conflict-badge.is-progress {
+      border-color: var(--uk-ink);
+      background: var(--uk-ink);
+      color: #000000;
+    }
+
+    .conflict-meta-line {
+      font-size: 0.72rem;
+      color: var(--uk-muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .conflict-stats {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .conflict-stat-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px dotted #2b2b2b;
+      padding-bottom: 4px;
+    }
+
+    .conflict-stat-label {
+      color: var(--uk-muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .conflict-stat-val {
+      color: var(--uk-ink);
+      font-weight: 700;
+      text-align: right;
+      text-transform: uppercase;
+    }
+
+    .conflict-stat-val.is-gold {
+      color: var(--uk-gold);
+    }
+
+    .conflict-choose-btn {
+      width: 100%;
+      margin-top: auto;
+      padding: 9px 10px;
+      font-size: 0.84rem;
+    }
+
+    .conflict-card.is-recommended .conflict-choose-btn {
+      border-color: var(--uk-gold);
+    }
+
+    .conflict-card.is-recommended .conflict-choose-btn:hover {
+      background: var(--uk-gold);
+      color: #000000;
+    }
+
+    .conflict-foot {
+      margin-top: 12px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .uk-row, .uk-btn, .diff-trigger, .slot-btn, .toggle-btn {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="terminal-frame">
+    <!-- VIEW: CHAPTER SELECT -->
+    <section class="view" id="view-chapters" aria-labelledby="heading-chapters">
+      <header class="terminal-header">
+        <p class="sub-subtitle" style="color: var(--uk-ink);">Ultrakill Web Port</p>
+        <h1 class="terminal-title" id="heading-chapters">--CHAPTER--</h1>
+        <button type="button" class="diff-trigger" id="btn-difficulty" title="Change Difficulty">
+          -- STANDARD --
+        </button>
+      </header>
+
+      <div class="chapter-stack" id="chapter-list" role="list" style="margin-top: 16px;"></div>
+
+      <div class="utility-dock" aria-label="Save Data and Terminal Menus">
+        <div class="controls-row">
+          <div class="action-group">
+            <button type="button" class="uk-btn" id="btn-export">EXPORT</button>
+            <button type="button" class="uk-btn" id="btn-import">IMPORT</button>
+            <button type="button" class="uk-btn is-danger" id="btn-wipe">WIPE SLOT</button>
+            <input type="file" id="import-file" accept=".json">
+          </div>
+          <div class="action-group">
+            <button type="button" class="uk-btn uk-icon-btn" id="btn-open-tweaks" title="Tweaks" aria-label="Tweaks">
+              <svg viewBox="0 0 59.214 59.214" fill="currentColor" aria-hidden="true">
+                <path d="M28.693,25.135l-4.187-3.881c-1.003,2.072-2.365,3.81-4.543,4.672l3.361,3.626c0.445-0.214,0.938-0.341,1.46-0.36L28.693,25.135z"/>
+                <path d="M19.131,24.136c0.004-0.023,0.003-0.045,0.008-0.069c0.098-0.464,0.36-0.954,0.776-1.371l1.428-1.428c0.426-0.426,0.929-0.687,1.403-0.78c0.007-0.001,0.014-0.001,0.021-0.002l3.3-12.259L13.865,1.374L8.299,6.662l8.717,5.491l-1.46,4.777l-4.777,1.46L5.288,9.673L0,15.239l6.853,12.202L19.131,24.136z"/>
+                <path d="M27.914,31.69l-0.277-0.275c-0.798-0.798-1.759-1.237-2.707-1.237c-0.715,0-1.373,0.263-1.85,0.74L1.817,49.845c-0.541,0.542-0.892,1.422-0.919,2.335c-0.03,1.008,0.33,1.939,1.015,2.624l2.609,2.609c0.707,0.707,1.731,1.112,2.812,1.112c0.95,0,1.833-0.315,2.361-0.844l18.89-21.219C29.705,35.342,29.388,33.167,27.914,31.69z"/>
+                <path d="M55.336,49.835L34.083,30.131l-3.857,4.004c0.11,0.863-0.024,1.702-0.433,2.393l18.689,20.16c0.104,0.104,0.257,0.148,0.445,0.148c0.91,0,2.634-1.057,3.353-1.775l1.429-1.428C54.575,52.766,55.934,50.434,55.336,49.835z M49.207,53.448c-1.341,0-2.428-1.086-2.428-2.427s1.087-2.427,2.428-2.427c1.34,0,2.426,1.086,2.426,2.427S50.546,53.448,49.207,53.448z"/>
+                <path d="M58.705,18.012c-0.68-0.68-1.781-0.68-2.461,0l-0.684,0.684c-0.566-0.782-1.505-2.111-1.391-2.551c0.502-1.924-3.426-6.484-3.426-6.484c-9.76-9.76-16.283-9.54-19.384-8.472c-1.245,0.429-1.019,0.699,0.278,0.928c9.406,1.642,10.58,7.194,8.984,9.338c-0.615,0.827-0.795,1.45-0.686,2.01c0.064,0.33,0.229,0.639,0.468,0.954L26.028,29.341c0.831,0.224,1.629,0.679,2.315,1.366l0.277,0.276c0.606,0.607,1.031,1.306,1.304,2.023l14.214-14.751c0.271,0.22,0.552,0.415,0.842,0.567c0.774,0.41,1.616,0.53,2.548,0.064c1.054-0.527,4.167,2.019,5.112,2.699c0.007,0.005,0.013,0.007,0.02,0.012l-0.518,0.517c-0.68,0.68-0.68,1.781,0,2.461s1.781,0.68,2.461,0l4.102-4.102C59.384,19.793,59.384,18.692,58.705,18.012z"/>
+              </svg>
+            </button>
+            <button type="button" class="uk-btn uk-icon-btn" id="btn-open-settings" title="Settings" aria-label="Settings">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.05.24.26.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="slot-row">
+          <div class="slot-group" role="group" aria-label="Save Slot">
+            <span class="dock-label">SLOT</span>
+            <button type="button" class="slot-btn" data-slot="0" aria-pressed="true">1</button>
+            <button type="button" class="slot-btn" data-slot="1" aria-pressed="false">2</button>
+            <button type="button" class="slot-btn" data-slot="2" aria-pressed="false">3</button>
+            <button type="button" class="slot-btn" data-slot="3" aria-pressed="false">4</button>
+            <button type="button" class="slot-btn" data-slot="4" aria-pressed="false">5</button>
+          </div>
+        </div>
+        <!-- Controlled by ENABLE_GOOGLE_DRIVE_SYNC / custom sync link in assets/gdrive-sync.js -->
+        <div class="cloud-row" id="cloud-row" aria-label="Google Drive Cloud Sync" hidden>
+          <div class="action-group">
+            <button type="button" class="uk-btn" id="btn-cloud-connect">CONNECT GOOGLE DRIVE</button>
+            <button type="button" class="uk-btn" id="btn-cloud-sync" hidden>SYNC NOW</button>
+          </div>
+          <button type="button" class="toggle-btn" id="btn-cloud-autosync" role="switch" aria-checked="true" hidden>AUTO-SYNC: ON</button>
+        </div>
+        <div class="status-line" id="status-line" role="status" aria-live="polite" hidden>
+          <span id="status-text"></span>
+        </div>
+        <div class="credit-line">
+          <span>port by kamran</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: LAYER / LEVEL DRILLDOWN -->
+    <section class="view" id="view-levels" hidden aria-labelledby="heading-levels">
+      <div class="subview-head">
+        <h2 class="subview-title" id="heading-levels">-- PRELUDE --</h2>
+        <button type="button" class="uk-btn" data-back="chapters">BACK</button>
+      </div>
+      <div id="levels-container"></div>
+      <div class="dock-row" style="margin-top: 10px;">
+        <a class="uk-btn" id="btn-chapter-menu" href="./prelude/?scene=Main%20Menu">MAIN MENU</a>
+        <button type="button" class="uk-btn" data-back="chapters">RETURN</button>
+      </div>
+    </section>
+
+    <!-- VIEW: DIFFICULTY SELECT -->
+    <section class="view" id="view-difficulty" hidden aria-labelledby="heading-diff">
+      <div class="subview-head">
+        <h2 class="subview-title" id="heading-diff">-- DIFFICULTY --</h2>
+        <button type="button" class="uk-btn" data-back="chapters">BACK</button>
+      </div>
+      <div class="panel-list" id="difficulty-list"></div>
+    </section>
+
+    <!-- VIEW: IN-GAME PREFS / TWEAKS -->
+    <section class="view" id="view-tweaks" hidden aria-labelledby="heading-tweaks">
+      <div class="subview-head">
+        <h2 class="subview-title" id="heading-tweaks">-- TWEAKS --</h2>
+        <button type="button" class="uk-btn" data-back="chapters">BACK</button>
+      </div>
+      <div class="panel-list" id="tweaks-list"></div>
+      <div class="dock-row" style="margin-top: 12px;">
+        <button type="button" class="uk-btn is-danger" id="btn-reset-prefs">RESET</button>
+        <button type="button" class="uk-btn" data-back="chapters">DONE</button>
+      </div>
+    </section>
+
+    <!-- VIEW: WEB PORT SETTINGS -->
+    <section class="view" id="view-settings" hidden aria-labelledby="heading-settings">
+      <div class="subview-head">
+        <h2 class="subview-title" id="heading-settings">-- SETTINGS --</h2>
+        <button type="button" class="uk-btn" data-back="chapters">BACK</button>
+      </div>
+      <div class="panel-list" id="settings-list"></div>
+      <div class="dock-row" style="margin-top: 12px;">
+        <div class="action-group">
+          <button type="button" class="uk-btn is-danger" id="btn-clear-wasm-cache">CLEAR CACHE</button>
+          <button type="button" class="uk-btn is-danger" id="btn-wipe-all-idbfs">WIPE ALL DATA</button>
+        </div>
+        <button type="button" class="uk-btn" data-back="chapters">DONE</button>
+      </div>
+      <div class="status-line" style="margin-top: 8px;">
+        <span id="storage-info"></span>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="conflict-dialog" class="conflict-dialog" aria-labelledby="conflict-dialog-title">
+    <div class="conflict-head">
+      <h2 class="conflict-title" id="conflict-dialog-title">-- CLOUD SAVE CONFLICT --</h2>
+      <p class="conflict-sub">LOCAL AND GOOGLE DRIVE SAVES DIFFER. SELECT WHICH SAVE TO KEEP. THE OTHER WILL BE OVERWRITTEN.</p>
+    </div>
+    <div class="conflict-grid">
+      <section class="conflict-card" id="conflict-card-local" aria-label="Local Save">
+        <div class="conflict-card-head">
+          <div class="conflict-card-title-row">
+            <span class="conflict-card-title">LOCAL SAVE</span>
+            <div class="conflict-badges" id="conflict-badges-local"></div>
+          </div>
+          <div class="conflict-meta-line" id="conflict-meta-local">THIS BROWSER</div>
+        </div>
+        <ul class="conflict-stats" id="conflict-stats-local"></ul>
+        <button type="button" class="uk-btn conflict-choose-btn" id="btn-conflict-local">KEEP LOCAL SAVE</button>
+      </section>
+      <section class="conflict-card" id="conflict-card-cloud" aria-label="Cloud Save">
+        <div class="conflict-card-head">
+          <div class="conflict-card-title-row">
+            <span class="conflict-card-title">CLOUD SAVE</span>
+            <div class="conflict-badges" id="conflict-badges-cloud"></div>
+          </div>
+          <div class="conflict-meta-line" id="conflict-meta-cloud">GOOGLE DRIVE</div>
+        </div>
+        <ul class="conflict-stats" id="conflict-stats-cloud"></ul>
+        <button type="button" class="uk-btn conflict-choose-btn" id="btn-conflict-cloud">USE CLOUD SAVE</button>
+      </section>
+    </div>
+    <div class="conflict-foot">
+      <button type="button" class="uk-btn" id="btn-conflict-cancel">DECIDE LATER</button>
+    </div>
+  </dialog>
+
+  <script src="./assets/chapters.js"></script>
+  <script src="./assets/gdrive-sync.js"></script>
+  <script>
+    (function () {
+      var SHARED_PREFIX = "/idbfs/ultrakill-web-shared";
+      var PREFS_KEY = SHARED_PREFIX + "/Preferences/Prefs.json";
+      var SAVES_DIR = SHARED_PREFIX + "/Saves";
+      var PREFS_DIR = SHARED_PREFIX + "/Preferences";
+      var WEB_SETTINGS_KEY = "ultrakill.web.settings.v1";
+
+      var DIFFICULTIES = [
+        { id: 0, name: "HARMLESS", desc: "Lower enemy speed, generous forgiveness." },
+        { id: 1, name: "LENIENT", desc: "Softer enemy aggression for learning mechanics." },
+        { id: 2, name: "STANDARD", desc: "Default intended ULTRAKILL pace and damage." },
+        { id: 3, name: "VIOLENT", desc: "Faster projectiles, aggressive enemy patterns." },
+        { id: 4, name: "BRUTAL", desc: "Maximum speed, heightened threats, extra behavior." }
+      ];
+
+      var DEFAULT_PREFS = {
+        difficulty: 2,
+        selectedSaveSlot: 0,
+        allVolume: 1,
+        musicVolume: 0.6,
+        sfxVolume: 1,
+        mouseSensitivity: 50,
+        fieldOfView: 105,
+        cameraTilt: true,
+        subtitlesEnabled: false,
+        majorAssist: false
+      };
+
+      var DEFAULT_WEB_SETTINGS = {
+        autoFullscreen: true,
+        lockPointerOnInput: true,
+        ctrlWSafeCapture: true,
+        beforeunloadGuard: true,
+        unlockAll: false,
+        directLaunchMode: "level"
+      };
+
+      // Matches GameProgressSaver / GetMissionName / LayerSelect / ChapterSelectButton (loaded from assets/chapters.js)
+      var CHAPTER_DEFS = window.ULTRAKILL_CHAPTER_DEFS;
+
+      var state = {
+        view: "chapters",
+        activeChapterId: "prelude",
+        availability: {},
+        prefs: Object.assign({}, DEFAULT_PREFS),
+        webSettings: loadWebSettings(),
+        slotStats: {
+          maxProgress: 1,
+          primeLevels: [0, 0, 0],
+          encores: 0,
+          ranks: {},
+          cyber: null,
+          general: null,
+          slotHasFiles: [false, false, false, false, false]
+        },
+        pendingConfirm: null,
+        offlineDl: {
+          active: false,
+          cancelled: false,
+          cachedCount: 0,
+          totalChapters: 5,
+          progressLabel: ""
+        }
+      };
+
+      function loadWebSettings() {
+        var merged = Object.assign({}, DEFAULT_WEB_SETTINGS);
+        try {
+          var raw = localStorage.getItem(WEB_SETTINGS_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") {
+              Object.keys(DEFAULT_WEB_SETTINGS).forEach(function (k) {
+                if (typeof parsed[k] === typeof DEFAULT_WEB_SETTINGS[k]) {
+                  merged[k] = parsed[k];
+                }
+              });
+            }
+          }
+        } catch (_) {}
+        return merged;
+      }
+
+      function saveWebSettings() {
+        try {
+          localStorage.setItem(WEB_SETTINGS_KEY, JSON.stringify(state.webSettings));
+        } catch (_) {}
+      }
+
+      function setStatus(text, isWarn, actionLabel, actionFn) {
+        var line = document.getElementById("status-line");
+        var span = document.getElementById("status-text");
+        var msg = text || "";
+        line.className = "status-line" + (isWarn ? " is-warn" : "");
+        line.hidden = !msg;
+        span.textContent = msg;
+        var existingBtn = line.querySelector(".inline-link");
+        if (existingBtn) {
+          existingBtn.remove();
+        }
+        if (msg && actionLabel && typeof actionFn === "function") {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "inline-link";
+          b.textContent = actionLabel;
+          b.addEventListener("click", actionFn);
+          line.appendChild(b);
+        }
+        fitToViewport();
+      }
+
+      // .NET BinaryFormatter (NRBF) parser for Unity .bepis save files
+      function parseNRBF(bytes) {
+        if (!bytes || bytes.length < 18) return null;
+        try {
+          var pos = 0;
+          var view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+          var objects = new Map();
+          var classes = new Map();
+          var rootId = null;
+
+          var u8 = function () { return bytes[pos++]; };
+          var i32 = function () { var v = view.getInt32(pos, true); pos += 4; return v; };
+          var f32 = function () { var v = view.getFloat32(pos, true); pos += 4; return v; };
+          var i64 = function () {
+            var lo = view.getUint32(pos, true);
+            var hi = view.getInt32(pos + 4, true);
+            pos += 8;
+            return hi * 4294967296 + lo;
+          };
+          var str = function () {
+            var len = 0;
+            var shift = 0;
+            while (pos < bytes.length) {
+              var b = u8();
+              len |= (b & 0x7f) << shift;
+              if ((b & 0x80) === 0) break;
+              shift += 7;
+            }
+            var s = new TextDecoder().decode(bytes.subarray(pos, pos + len));
+            pos += len;
+            return s;
+          };
+
+          function readPrim(pt) {
+            switch (pt) {
+              case 1: return u8() !== 0;
+              case 2: return u8();
+              case 3: return String.fromCharCode(u8());
+              case 6: { var d = view.getFloat64(pos, true); pos += 8; return d; }
+              case 7: { var s = view.getInt16(pos, true); pos += 2; return s; }
+              case 8: return i32();
+              case 9: return i64();
+              case 10: { var i8 = view.getInt8(pos); pos += 1; return i8; }
+              case 11: return f32();
+              case 14: { var u16 = view.getUint16(pos, true); pos += 2; return u16; }
+              case 15: { var u32 = view.getUint32(pos, true); pos += 4; return u32; }
+              case 16: return i64();
+              default: throw new Error("Unsupported NRBF primitive " + pt);
+            }
+          }
+
+          function readAdditionalTypeInfo(binType) {
+            if (binType === 0) return { kind: "prim", pt: u8() };
+            if (binType === 1 || binType === 2 || binType === 5 || binType === 6) return { kind: "obj" };
+            if (binType === 3) return { kind: "sys", name: str() };
+            if (binType === 4) return { kind: "cls", name: str(), asm: i32() };
+            if (binType === 7) return { kind: "primArr", pt: u8() };
+            throw new Error("Unsupported NRBF binType " + binType);
+          }
+
+          function readClassData(oid, cls) {
+            var obj = {};
+            objects.set(oid, obj);
+            for (var i = 0; i < cls.members.length; i++) {
+              var info = cls.types[i];
+              obj[cls.members[i]] = info.kind === "prim" ? readPrim(info.pt) : readRecord();
+            }
+            return obj;
+          }
+
+          function readRecord() {
+            if (pos >= bytes.length) return null;
+            var rt = u8();
+            switch (rt) {
+              case 0:
+                rootId = i32(); i32(); i32(); i32();
+                return { __header: true };
+              case 1: {
+                var oid1 = i32(), metaId = i32();
+                return readClassData(oid1, classes.get(metaId));
+              }
+              case 4:
+              case 5: {
+                var oid = i32(), name = str(), count = i32();
+                var members = [], binTypes = [], types = [];
+                for (var i = 0; i < count; i++) members.push(str());
+                for (var j = 0; j < count; j++) binTypes.push(u8());
+                for (var k = 0; k < count; k++) types.push(readAdditionalTypeInfo(binTypes[k]));
+                if (rt === 5) i32();
+                var cls = { name: name, members: members, types: types };
+                classes.set(oid, cls);
+                return readClassData(oid, cls);
+              }
+              case 6: {
+                var oid6 = i32(), txt = str();
+                objects.set(oid6, txt);
+                return txt;
+              }
+              case 7: {
+                var oid7 = i32(), arrType = u8(), rank = i32();
+                var total = 1;
+                for (var d = 0; d < rank; d++) total *= i32();
+                if (arrType === 3 || arrType === 4 || arrType === 5) {
+                  for (var lb = 0; lb < rank; lb++) i32();
+                }
+                var elemInfo = readAdditionalTypeInfo(u8());
+                var arr = [];
+                objects.set(oid7, arr);
+                for (var idx = 0; idx < total; ) {
+                  if (elemInfo.kind === "prim") {
+                    arr.push(readPrim(elemInfo.pt));
+                    idx += 1;
+                    continue;
+                  }
+                  var rec = readRecord();
+                  if (rec && rec.__nullCount) {
+                    for (var n = 0; n < rec.__nullCount; n++) arr.push(null);
+                    idx += rec.__nullCount;
+                  } else {
+                    arr.push(rec);
+                    idx += 1;
+                  }
+                }
+                return arr;
+              }
+              case 9: return { __ref: i32() };
+              case 10: return { __nullCount: 1 };
+              case 11: return { __end: true };
+              case 12: i32(); str(); return { __asm: true };
+              case 13: return { __nullCount: u8() };
+              case 14: return { __nullCount: i32() };
+              case 15: {
+                var oid15 = i32(), len15 = i32(), pt15 = u8();
+                var arr15 = [];
+                for (var x = 0; x < len15; x++) arr15.push(readPrim(pt15));
+                objects.set(oid15, arr15);
+                return arr15;
+              }
+              case 16:
+              case 17: {
+                var oid16 = i32(), len16 = i32();
+                var arr16 = [];
+                objects.set(oid16, arr16);
+                for (var y = 0; y < len16; ) {
+                  var item = readRecord();
+                  if (item && item.__nullCount) {
+                    for (var m = 0; m < item.__nullCount; m++) arr16.push(null);
+                    y += item.__nullCount;
+                  } else {
+                    arr16.push(item);
+                    y += 1;
+                  }
+                }
+                return arr16;
+              }
+              default:
+                return null;
+            }
+          }
+
+          while (pos < bytes.length) {
+            var r = readRecord();
+            if (!r || r.__end) break;
+          }
+
+          function resolve(val, seen) {
+            if (!seen) seen = new Set();
+            if (val && typeof val === "object") {
+              if (val.__nullCount) return null;
+              if (val.__ref !== undefined) return resolve(objects.get(val.__ref), seen);
+              if (seen.has(val)) return val;
+              seen.add(val);
+              if (Array.isArray(val)) {
+                for (var i = 0; i < val.length; i++) val[i] = resolve(val[i], seen);
+              } else {
+                Object.keys(val).forEach(function (k) { val[k] = resolve(val[k], seen); });
+              }
+            }
+            return val;
+          }
+          return resolve(objects.get(rootId));
+        } catch (_) {
+          return null;
+        }
+      }
+
+      // IndexedDB /idbfs helpers (creates/repairs Emscripten's required "timestamp" index)
+      function openValidIdbfs(repairedOnce) {
+        return new Promise(function (resolve, reject) {
+          if (!window.indexedDB) {
+            resolve(null);
+            return;
+          }
+          var req = indexedDB.open("/idbfs", 21);
+          req.onupgradeneeded = function (e) {
+            var db = e.target.result;
+            var tx = e.target.transaction;
+            var store = db.objectStoreNames.contains("FILE_DATA")
+              ? tx.objectStore("FILE_DATA")
+              : db.createObjectStore("FILE_DATA");
+            if (!store.indexNames.contains("timestamp")) {
+              store.createIndex("timestamp", "timestamp", { unique: false });
+            }
+          };
+          req.onerror = function () { reject(req.error || new Error("IDBFS open failed")); };
+          req.onsuccess = function () {
+            var db = req.result;
+            if (!db.objectStoreNames.contains("FILE_DATA")) {
+              db.close();
+              if (repairedOnce) { resolve(null); return; }
+              var del0 = indexedDB.deleteDatabase("/idbfs");
+              del0.onsuccess = function () { openValidIdbfs(true).then(resolve, reject); };
+              del0.onerror = function () { resolve(null); };
+              return;
+            }
+            var checkTx = db.transaction("FILE_DATA", "readonly");
+            var checkStore = checkTx.objectStore("FILE_DATA");
+            if (checkStore.indexNames.contains("timestamp") || repairedOnce) {
+              resolve(db);
+              return;
+            }
+            var snapshot = [];
+            var cur = checkStore.openCursor();
+            cur.onsuccess = function (ev) {
+              var cursor = ev.target.result;
+              if (cursor) {
+                snapshot.push({ key: cursor.key, value: cursor.value });
+                cursor.continue();
+                return;
+              }
+              db.close();
+              var delReq = indexedDB.deleteDatabase("/idbfs");
+              delReq.onsuccess = function () {
+                openValidIdbfs(true).then(function (rebuiltDb) {
+                  if (!rebuiltDb || !snapshot.length) {
+                    resolve(rebuiltDb);
+                    return;
+                  }
+                  var wtx = rebuiltDb.transaction("FILE_DATA", "readwrite");
+                  var wstore = wtx.objectStore("FILE_DATA");
+                  snapshot.forEach(function (item) { wstore.put(item.value, item.key); });
+                  wtx.oncomplete = function () { resolve(rebuiltDb); };
+                  wtx.onerror = function () { resolve(rebuiltDb); };
+                }, reject);
+              };
+              delReq.onerror = function () { reject(delReq.error || new Error("IDBFS repair failed")); };
+            };
+            cur.onerror = function () { db.close(); resolve(null); };
+          };
+        });
+      }
+
+      function withIdbfs(mode, fn) {
+        return openValidIdbfs(false).then(function (db) {
+          if (!db) return null;
+          return new Promise(function (resolve, reject) {
+            var tx = db.transaction("FILE_DATA", mode);
+            var store = tx.objectStore("FILE_DATA");
+            Promise.resolve(fn(store)).then(function (res) {
+              tx.oncomplete = function () { db.close(); resolve(res); };
+              tx.onerror = function () { db.close(); reject(tx.error); };
+            }, function (err) {
+              db.close();
+              reject(err);
+            });
+          });
+        });
+      }
+
+      function ensureDirEntries(store, paths) {
+        var now = new Date();
+        paths.forEach(function (dirPath) {
+          var getReq = store.get(dirPath);
+          getReq.onsuccess = function () {
+            if (!getReq.result) {
+              store.put({ timestamp: now, mode: 16895 }, dirPath);
+            }
+          };
+        });
+      }
+
+      function readAllSharedEntries() {
+        return withIdbfs("readonly", function (store) {
+          return new Promise(function (resolve) {
+            var map = {};
+            var cur = store.openCursor();
+            cur.onsuccess = function (e) {
+              var cursor = e.target.result;
+              if (!cursor) { resolve(map); return; }
+              var key = cursor.key;
+              if (typeof key === "string" && key.indexOf(SHARED_PREFIX) === 0) {
+                map[key] = cursor.value;
+              }
+              cursor.continue();
+            };
+            cur.onerror = function () { resolve({}); };
+          });
+        }).catch(function () { return {}; });
+      }
+
+      var driveSync = null;
+
+      function writePrefsJson(nextPrefs) {
+        var slotIndex = Math.max(0, Math.min(4, Number(nextPrefs.selectedSaveSlot) || 0));
+        var payload = new TextEncoder().encode(JSON.stringify(nextPrefs, null, 2));
+        return withIdbfs("readwrite", function (store) {
+          ensureDirEntries(store, [
+            SHARED_PREFIX,
+            PREFS_DIR,
+            SAVES_DIR,
+            SAVES_DIR + "/Slot" + (slotIndex + 1)
+          ]);
+          store.put({
+            timestamp: new Date(),
+            mode: 33206,
+            contents: payload
+          }, PREFS_KEY);
+        }).then(function () {
+          if (driveSync) driveSync.scheduleAutoSync();
+        });
+      }
+
+      // Rank calculations matching RankHelper.cs, LevelSelectPanel.cs, LayerSelect.cs, ChapterSelectButton.cs
+      function rankMeta(rankNum, hasAssist) {
+        if (rankNum === undefined || rankNum === null || rankNum < 0) {
+          return { letter: "", color: "#ffffff", bg: "transparent", score: -1, isP: false, assist: false };
+        }
+        if (rankNum === 12 && !hasAssist) {
+          return { letter: "P", color: "#ffffff", bg: "#ffaf00", score: 4, isP: true, assist: false };
+        }
+        var letter = "D";
+        var color = "#0094ff";
+        var score = 0;
+        if (rankNum === 1) { letter = "C"; color = "#4cff00"; score = 1; }
+        else if (rankNum === 2) { letter = "B"; color = "#ffd800"; score = 2; }
+        else if (rankNum === 3) { letter = "A"; color = "#ff6a00"; score = 3; }
+        else if (rankNum >= 4 && rankNum <= 6) { letter = "S"; color = "#ff0000"; score = 4; }
+        if (hasAssist) {
+          return { letter: letter, color: "#000000", bg: "#4d99e6", score: score, isP: false, assist: true };
+        }
+        return { letter: letter, color: color, bg: "transparent", score: score, isP: false, assist: false };
+      }
+
+      function avgRankMeta(avgScore, allPerfect, allGold) {
+        if (allPerfect) {
+          return { letter: "P", color: "#ffffff", bg: "#ffaf00", isP: true, gold: allGold };
+        }
+        var letter = "D", color = "#0094ff";
+        if (avgScore === 1) { letter = "C"; color = "#4cff00"; }
+        else if (avgScore === 2) { letter = "B"; color = "#ffd800"; }
+        else if (avgScore === 3) { letter = "A"; color = "#ff6a00"; }
+        else if (avgScore >= 4) { letter = "S"; color = "#ff0000"; }
+        return { letter: letter, color: color, bg: "transparent", isP: false, gold: false };
+      }
+
+      function getLevelEval(lv) {
+        var diff = Math.max(0, Math.min(5, Number(state.prefs.difficulty) || 0));
+        var rd = lv.levelNum > 0 ? state.slotStats.ranks[lv.levelNum] : null;
+        if (!rd || rd.levelNumber !== lv.levelNum || !Array.isArray(rd.ranks)) {
+          return { complete: false, meta: rankMeta(-1, false), secretsFound: 0, secretsTotal: lv.secrets, challenge: false, gold: false };
+        }
+        var r = rd.ranks[diff];
+        var assist = Array.isArray(rd.majorAssists) ? Boolean(rd.majorAssists[diff]) : false;
+        var meta = rankMeta(r, assist);
+        var secretsTotal = typeof rd.secretsAmount === "number" ? rd.secretsAmount : lv.secrets;
+        var foundArr = Array.isArray(rd.secretsFound) ? rd.secretsFound : [];
+        var foundCount = 0;
+        for (var i = 0; i < secretsTotal && i < foundArr.length; i++) {
+          if (foundArr[i]) foundCount += 1;
+        }
+        var allSecrets = secretsTotal === 0 || foundCount >= secretsTotal;
+        var challengeDone = Boolean(rd.challenge);
+        var gold = meta.isP && allSecrets && (!lv.challenge || challengeDone);
+        return {
+          complete: r !== undefined && r >= 0,
+          meta: meta,
+          secretsFound: foundCount,
+          secretsTotal: secretsTotal,
+          challenge: challengeDone,
+          gold: gold
+        };
+      }
+
+      function getLayerEval(layer) {
+        if (!layer.isCampaignLayer) {
+          return { complete: false, meta: null, gold: false };
+        }
+        var count = layer.levels.length;
+        var checked = 0;
+        var total = 0;
+        var perfects = 0;
+        var golds = 0;
+        layer.levels.forEach(function (lv) {
+          var ev = getLevelEval(lv);
+          if (ev.complete) {
+            checked += 1;
+            total += ev.meta.score;
+            if (ev.meta.isP) perfects += 1;
+            if (ev.gold) golds += 1;
+          }
+        });
+        if (checked < count || count === 0) {
+          return { complete: false, meta: null, gold: false };
+        }
+        var allP = perfects === count;
+        var allG = golds === count;
+        var trueScore = Math.round(total / count);
+        return {
+          complete: true,
+          meta: avgRankMeta(trueScore, allP, allG),
+          gold: allG
+        };
+      }
+
+      function getChapterEval(ch) {
+        if (ch.type === "sanctums") {
+          var p1 = getLevelEval(ch.layers[0].levels[0]);
+          var p2 = getLevelEval(ch.layers[0].levels[1]);
+          var both = p1.complete && p2.complete;
+          if (!both) return { unlocked: true, complete: false, meta: rankMeta(-1, false), gold: false };
+          var allP = p1.meta.isP && p2.meta.isP;
+          var avg = Math.floor((p1.meta.score + p2.meta.score) / 2);
+          return { unlocked: true, complete: true, meta: avgRankMeta(avg, allP, allP), gold: allP };
+        }
+        var unlocked = state.webSettings.unlockAll || state.slotStats.maxProgress >= ch.unlockLevel;
+        var campaignLayers = ch.layers.filter(function (l) { return l.isCampaignLayer; });
+        var complete = true;
+        var total = 0;
+        var allP = 0;
+        var golds = 0;
+        campaignLayers.forEach(function (layer) {
+          var le = getLayerEval(layer);
+          if (!le.complete) {
+            complete = false;
+          } else {
+            total += le.meta.isP ? 4 : rankLetterToScore(le.meta.letter);
+            if (le.meta.isP) allP += 1;
+            if (le.gold) golds += 1;
+          }
+        });
+        if (!complete || campaignLayers.length === 0) {
+          return { unlocked: unlocked, complete: false, meta: rankMeta(-1, false), gold: false };
+        }
+        var chAllP = allP === campaignLayers.length;
+        var chAllG = golds === campaignLayers.length;
+        var avgScore = Math.floor(total / campaignLayers.length);
+        return {
+          unlocked: unlocked,
+          complete: true,
+          meta: avgRankMeta(avgScore, chAllP, chAllG),
+          gold: chAllG
+        };
+      }
+
+      function rankLetterToScore(letter) {
+        if (letter === "P" || letter === "S") return 4;
+        if (letter === "A") return 3;
+        if (letter === "B") return 2;
+        if (letter === "C") return 1;
+        return 0;
+      }
+
+      function isLevelUnlocked(lv, chapter) {
+        if (state.webSettings.unlockAll) return true;
+        if (lv.primeIndex) {
+          return (state.slotStats.primeLevels[lv.primeIndex - 1] || 0) > 0;
+        }
+        if (lv.encoreIndex) {
+          return state.slotStats.encores >= (lv.encoreIndex - 1);
+        }
+        if (lv.secretIndex !== undefined) {
+          var sm = state.slotStats.general && Array.isArray(state.slotStats.general.secretMissions)
+            ? state.slotStats.general.secretMissions[lv.secretIndex]
+            : 0;
+          return sm > 0 || state.slotStats.maxProgress >= chapter.unlockLevel;
+        }
+        if (lv.levelNum <= 0) return true;
+        return state.slotStats.maxProgress >= lv.levelNum;
+      }
+
+      function buildLaunchHref(chapterId, sceneName) {
+        var targetScene = state.webSettings.directLaunchMode === "menu" ? "Main Menu" : sceneName;
+        return "./" + chapterId + "/?scene=" + encodeURIComponent(targetScene);
+      }
+
+      var WEAPON_GEAR_FIELDS = [
+        "rev0", "rev1", "rev2", "rev3", "revalt",
+        "sho0", "sho1", "sho2", "sho3", "shoalt",
+        "nai0", "nai1", "nai2", "nai3", "naialt",
+        "rai0", "rai1", "rai2", "rai3",
+        "rock0", "rock1", "rock2", "rock3"
+      ];
+
+      function clampPrefInt(val, minVal, maxVal, fallback) {
+        var n = (val !== undefined && val !== null && val !== "") ? Number(val) : NaN;
+        if (!isFinite(n)) n = fallback;
+        return Math.max(minVal, Math.min(maxVal, Math.floor(n)));
+      }
+
+      function parsePrefsFromEntries(entries) {
+        var prefs = Object.assign({}, DEFAULT_PREFS);
+        var prefsEntry = entries && entries[PREFS_KEY];
+        if (prefsEntry && prefsEntry.contents && prefsEntry.contents.length > 0) {
+          try {
+            var parsed = JSON.parse(new TextDecoder().decode(new Uint8Array(prefsEntry.contents)));
+            if (parsed && typeof parsed === "object") {
+              Object.assign(prefs, parsed);
+            }
+          } catch (_) {}
+        }
+        return prefs;
+      }
+
+      function parseSlotStatsFromEntries(entries, slotIdx, diff) {
+        var slotHasFiles = [false, false, false, false, false];
+        var slotFileCounts = [0, 0, 0, 0, 0];
+        Object.keys(entries || {}).forEach(function (k) {
+          var m = k.match(/^\/idbfs\/ultrakill-web-shared\/Saves\/Slot([1-5])\/.*\.bepis$/i);
+          if (m && entries[k] && entries[k].contents && entries[k].contents.length > 0) {
+            var idx = Number(m[1]) - 1;
+            slotHasFiles[idx] = true;
+            slotFileCounts[idx] += 1;
+          }
+        });
+
+        var slotPrefix = SAVES_DIR + "/Slot" + (slotIdx + 1) + "/";
+        var maxProgress = 1;
+        var primeLevels = [0, 0, 0];
+        var encores = 0;
+
+        for (var d = diff; d <= 5; d++) {
+          var dpEntry = entries[slotPrefix + "difficulty" + d + "progress.bepis"];
+          if (dpEntry && dpEntry.contents) {
+            var gp = parseNRBF(new Uint8Array(dpEntry.contents));
+            if (gp && gp.difficulty === d) {
+              if (typeof gp.levelNum === "number" && gp.levelNum > maxProgress) {
+                maxProgress = gp.levelNum;
+              }
+              if (Array.isArray(gp.primeLevels)) {
+                for (var pi = 0; pi < 3; pi++) {
+                  var pv = Number(gp.primeLevels[pi]) || 0;
+                  if (pv > primeLevels[pi]) primeLevels[pi] = pv;
+                }
+              }
+              if (typeof gp.encores === "number" && gp.encores > encores) {
+                encores = gp.encores;
+              }
+            }
+          }
+        }
+
+        var ranks = {};
+        Object.keys(entries || {}).forEach(function (key) {
+          if (key.indexOf(slotPrefix) !== 0) return;
+          var name = key.slice(slotPrefix.length);
+          var lm = name.match(/^lvl(\d+)progress\.bepis$/i);
+          if (lm && entries[key] && entries[key].contents) {
+            var rd = parseNRBF(new Uint8Array(entries[key].contents));
+            if (rd) ranks[Number(lm[1])] = rd;
+          }
+        });
+
+        // Also derive minimum campaign unlock floor from completed lvl{N}progress.bepis ranks
+        // so beaten chapters/levels stay unlocked even if difficulty{d}progress.bepis lagged behind.
+        Object.keys(ranks).forEach(function (numKey) {
+          var lvlNum = Number(numKey);
+          var rd = ranks[numKey];
+          if (!rd || !Array.isArray(rd.ranks) || lvlNum < 1 || lvlNum > 33) return;
+          if (rd.levelNumber !== undefined && rd.levelNumber !== lvlNum) return;
+          for (var d = diff; d <= 5; d++) {
+            var r = rd.ranks[d];
+            if (r !== undefined && r >= 0 && lvlNum + 1 > maxProgress) {
+              maxProgress = lvlNum + 1;
+            }
+          }
+        });
+
+        var cyberEntry = entries[slotPrefix + "cybergrindhighscore.bepis"];
+        var cyber = cyberEntry && cyberEntry.contents ? parseNRBF(new Uint8Array(cyberEntry.contents)) : null;
+
+        var genEntry = entries[slotPrefix + "generalprogress.bepis"];
+        var general = genEntry && genEntry.contents ? parseNRBF(new Uint8Array(genEntry.contents)) : null;
+
+        return {
+          maxProgress: maxProgress,
+          primeLevels: primeLevels,
+          encores: encores,
+          ranks: ranks,
+          cyber: cyber,
+          general: general,
+          slotHasFiles: slotHasFiles,
+          slotFileCounts: slotFileCounts
+        };
+      }
+
+      function findCampaignLevelLabel(levelNum) {
+        var found = "";
+        CHAPTER_DEFS.forEach(function (ch) {
+          if (found) return;
+          ch.layers.forEach(function (layer) {
+            if (found) return;
+            layer.levels.forEach(function (lv) {
+              if (!found && lv.levelNum === levelNum) {
+                found = lv.code + " " + lv.label;
+              }
+            });
+          });
+        });
+        return found || ("LEVEL " + levelNum);
+      }
+
+      function summarizeSaveSnapshot(entries, fallbackMs) {
+        var prefs = parsePrefsFromEntries(entries);
+        var slotIdx = clampPrefInt(prefs.selectedSaveSlot, 0, 4, 0);
+        var diff = clampPrefInt(prefs.difficulty, 0, 5, 2);
+        var probe = parseSlotStatsFromEntries(entries, slotIdx, diff);
+        if (!probe.slotHasFiles[slotIdx]) {
+          var bestIdx = -1;
+          var bestCount = 0;
+          for (var si = 0; si < 5; si += 1) {
+            if (probe.slotFileCounts[si] > bestCount) {
+              bestCount = probe.slotFileCounts[si];
+              bestIdx = si;
+            }
+          }
+          if (bestIdx >= 0) {
+            slotIdx = bestIdx;
+            probe = parseSlotStatsFromEntries(entries, slotIdx, diff);
+          }
+        }
+
+        var evalAtDiff = function (targetDiff) {
+          var cleared = 0;
+          var pRanks = 0;
+          Object.keys(probe.ranks).forEach(function (numKey) {
+            var rd = probe.ranks[numKey];
+            if (!rd || !Array.isArray(rd.ranks)) return;
+            var r = rd.ranks[targetDiff];
+            if (r !== undefined && r >= 0) {
+              cleared += 1;
+              var assist = Array.isArray(rd.majorAssists) ? Boolean(rd.majorAssists[targetDiff]) : false;
+              if (r === 12 && !assist) pRanks += 1;
+            }
+          });
+          return { cleared: cleared, pRanks: pRanks };
+        };
+
+        var activeEval = evalAtDiff(diff);
+        var statDiff = diff;
+        if (activeEval.cleared === 0) {
+          for (var td = 0; td <= 5; td += 1) {
+            var cand = evalAtDiff(td);
+            if (cand.cleared > activeEval.cleared) {
+              activeEval = cand;
+              statDiff = td;
+            }
+          }
+          if (statDiff !== diff) {
+            probe = parseSlotStatsFromEntries(entries, slotIdx, statDiff);
+          }
+        }
+
+        var secretsFound = 0;
+        var challengesDone = 0;
+        Object.keys(probe.ranks).forEach(function (numKey) {
+          var rd = probe.ranks[numKey];
+          if (!rd) return;
+          if (Array.isArray(rd.secretsFound)) {
+            for (var fi = 0; fi < rd.secretsFound.length; fi += 1) {
+              if (rd.secretsFound[fi]) secretsFound += 1;
+            }
+          }
+          if (rd.challenge) challengesDone += 1;
+        });
+
+        var gen = probe.general || {};
+        var money = typeof gen.money === "number" ? gen.money : 0;
+        var weaponsUnlocked = 0;
+        WEAPON_GEAR_FIELDS.forEach(function (field) {
+          if (Number(gen[field]) > 0) weaponsUnlocked += 1;
+        });
+
+        var bestWave = 0;
+        if (probe.cyber) {
+          if (typeof probe.cyber.wave === "number" && probe.cyber.wave > bestWave) {
+            bestWave = probe.cyber.wave;
+          }
+          if (Array.isArray(probe.cyber.preciseWavesByDifficulty)) {
+            for (var wi = 0; wi < probe.cyber.preciseWavesByDifficulty.length; wi += 1) {
+              var wv = Math.floor(Number(probe.cyber.preciseWavesByDifficulty[wi]) || 0);
+              if (wv > bestWave) bestWave = wv;
+            }
+          }
+        }
+
+        var fileKeys = Object.keys(entries || {});
+        var latestMs = 0;
+        fileKeys.forEach(function (k) {
+          var val = entries[k];
+          if (!val || val.mode === 16895) return;
+          var ts = Number(val.mtimeMs) || (val.timestamp ? new Date(val.timestamp).getTime() : 0);
+          if (/\/Saves\/.*\.bepis$/i.test(k) && ts > latestMs) {
+            latestMs = ts;
+          }
+        });
+        if (!latestMs) latestMs = Number(fallbackMs) || 0;
+
+        var diffName = statDiff === 5 ? "ULTRAKILL MUST DIE" : (DIFFICULTIES[statDiff] ? DIFFICULTIES[statDiff].name : "STANDARD");
+        var progressScore =
+          (activeEval.cleared * 100) +
+          (activeEval.pRanks * 50) +
+          (probe.maxProgress * 40) +
+          (secretsFound * 10) +
+          (challengesDone * 15) +
+          (bestWave * 5) +
+          (weaponsUnlocked * 15) +
+          Math.min(20, Math.floor(money / 5000));
+
+        return {
+          slotIdx: slotIdx,
+          diffName: diffName,
+          campaignLabel: findCampaignLevelLabel(probe.maxProgress),
+          maxProgress: probe.maxProgress,
+          levelsCleared: activeEval.cleared,
+          pRanks: activeEval.pRanks,
+          secretsFound: secretsFound,
+          challengesDone: challengesDone,
+          money: money,
+          weaponsUnlocked: weaponsUnlocked,
+          bestWave: bestWave,
+          fileCount: fileKeys.length,
+          latestMs: latestMs,
+          progressScore: progressScore
+        };
+      }
+
+      async function reloadFromIdbfs() {
+        var entries = await readAllSharedEntries();
+        var prefs = parsePrefsFromEntries(entries);
+        state.prefs = prefs;
+        var slotIdx = clampPrefInt(prefs.selectedSaveSlot, 0, 4, 0);
+        var diff = clampPrefInt(prefs.difficulty, 0, 5, 2);
+        state.slotStats = parseSlotStatsFromEntries(entries, slotIdx, diff);
+        renderAll();
+      }
+
+      async function checkChapterBuilds() {
+        var avail = {};
+        try {
+          var res = await fetch("./chapters.json", { cache: "no-store" });
+          if (res.ok) {
+            var manifest = await res.json();
+            if (manifest && Array.isArray(manifest.built)) {
+              manifest.built.forEach(function (id) { avail[id] = true; });
+            }
+          }
+        } catch (_) {}
+        await Promise.all(["prelude", "act1", "act2", "act3", "secrets"].map(async function (id) {
+          if (avail[id]) return;
+          try {
+            var r = await fetch("./" + id + "/Build/" + id + ".loader.js", { method: "HEAD", cache: "no-store" });
+            avail[id] = r.ok;
+          } catch (_) {
+            avail[id] = false;
+          }
+        }));
+        state.availability = avail;
+        renderAll();
+      }
+
+      function createRankBox(meta) {
+        var box = document.createElement("span");
+        box.className = "rank-box";
+        if (meta && meta.letter) {
+          box.textContent = meta.letter;
+          if (meta.isP) {
+            box.classList.add("is-gold");
+          } else if (meta.assist) {
+            box.classList.add("is-assist");
+          } else {
+            box.style.color = meta.color;
+          }
+        }
+        return box;
+      }
+
+      function renderChapterView() {
+        var diffIdx = Math.max(0, Math.min(5, Number(state.prefs.difficulty) || 0));
+        var diffName = diffIdx === 5 ? "ULTRAKILL MUST DIE" : (DIFFICULTIES[diffIdx] ? DIFFICULTIES[diffIdx].name : "STANDARD");
+        document.getElementById("btn-difficulty").textContent = "-- " + diffName + " --";
+
+        var list = document.getElementById("chapter-list");
+        list.innerHTML = "";
+
+        // Campaign rows (Prelude, Act I, Act II, Act III) matching screenshot order
+        CHAPTER_DEFS.slice(0, 4).forEach(function (ch) {
+          var built = !!state.availability[ch.id];
+          var ev = getChapterEval(ch);
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "uk-row";
+          if (!built) btn.classList.add("is-unbuilt");
+          if (!ev.unlocked) btn.classList.add("is-locked");
+          if (ev.gold) btn.classList.add("is-gold");
+
+          var label = document.createElement("span");
+          label.textContent = ev.unlocked ? ch.title : ch.lockedTitle;
+          btn.appendChild(label);
+
+          if (ev.unlocked) {
+            btn.appendChild(createRankBox(ev.meta));
+          }
+
+          btn.addEventListener("click", function () {
+            if (!built) {
+              setStatus("BUILD FOR " + ch.title + " IS MISSING ON DISK.", true);
+              return;
+            }
+            if (!ev.unlocked) {
+              setStatus("LOCKED BY SAVE PROGRESSION — ENABLE UNLOCK ALL IN TWEAKS TO BYPASS.", true, "OPEN TWEAKS", function () {
+                showView("tweaks");
+              });
+              return;
+            }
+            state.activeChapterId = ch.id;
+            showView("levels");
+          });
+          list.appendChild(btn);
+        });
+
+        // Visual gap matching screenshot
+        var gap = document.createElement("div");
+        gap.className = "stack-gap";
+        list.appendChild(gap);
+
+        // THE CYBER GRIND direct link
+        var preludeReady = !!state.availability.prelude;
+        var cgLink = document.createElement(preludeReady ? "a" : "button");
+        cgLink.className = "uk-row";
+        if (preludeReady) {
+          cgLink.href = "./prelude/?scene=" + encodeURIComponent("Endless");
+        } else {
+          cgLink.type = "button";
+          cgLink.classList.add("is-unbuilt");
+        }
+        var cgText = document.createElement("span");
+        cgText.textContent = "THE CYBER GRIND";
+        cgLink.appendChild(cgText);
+
+        var waveBox = document.createElement("span");
+        waveBox.className = "rank-box";
+        var cyber = state.slotStats.cyber;
+        var bestWave = cyber && Array.isArray(cyber.preciseWavesByDifficulty)
+          ? Math.floor(Number(cyber.preciseWavesByDifficulty[diffIdx]) || 0)
+          : 0;
+        if (bestWave > 0) {
+          waveBox.textContent = "W" + bestWave;
+          waveBox.classList.add("is-wave");
+        }
+        cgLink.appendChild(waveBox);
+        list.appendChild(cgLink);
+
+        // SANDBOX direct link
+        var sbLink = document.createElement(preludeReady ? "a" : "button");
+        sbLink.className = "uk-row";
+        if (preludeReady) {
+          sbLink.href = "./prelude/?scene=" + encodeURIComponent("uk_construct");
+        } else {
+          sbLink.type = "button";
+          sbLink.classList.add("is-unbuilt");
+        }
+        var sbText = document.createElement("span");
+        sbText.textContent = "SANDBOX";
+        sbLink.appendChild(sbText);
+        list.appendChild(sbLink);
+
+        // PRIME / ENCORE / SECRETS chapter
+        var secCh = CHAPTER_DEFS[4];
+        var secBuilt = !!state.availability.secrets;
+        var secEv = getChapterEval(secCh);
+        var secBtn = document.createElement("button");
+        secBtn.type = "button";
+        secBtn.className = "uk-row";
+        if (!secBuilt) secBtn.classList.add("is-unbuilt");
+        if (secEv.gold) secBtn.classList.add("is-gold");
+        var secLabel = document.createElement("span");
+        secLabel.textContent = secCh.title;
+        secBtn.appendChild(secLabel);
+        secBtn.appendChild(createRankBox(secEv.meta));
+        secBtn.addEventListener("click", function () {
+          if (!secBuilt) {
+            setStatus("BUILD FOR PRIME / SECRETS IS MISSING ON DISK.", true);
+            return;
+          }
+          state.activeChapterId = "secrets";
+          showView("levels");
+        });
+        list.appendChild(secBtn);
+
+        // Update save slot buttons
+        var activeSlot = Math.max(0, Math.min(4, Number(state.prefs.selectedSaveSlot) || 0));
+        document.querySelectorAll(".slot-btn").forEach(function (sb) {
+          var idx = Number(sb.getAttribute("data-slot"));
+          sb.setAttribute("aria-pressed", String(idx === activeSlot));
+          sb.title = state.slotStats.slotHasFiles[idx] ? "Slot " + (idx + 1) + " (has save data)" : "Slot " + (idx + 1) + " (empty)";
+        });
+      }
+
+      function renderLevelsView() {
+        var ch = CHAPTER_DEFS.find(function (c) { return c.id === state.activeChapterId; }) || CHAPTER_DEFS[0];
+        document.getElementById("heading-levels").textContent = "-- " + ch.title + " --";
+
+        var menuBtn = document.getElementById("btn-chapter-menu");
+        menuBtn.href = "./" + ch.id + "/?scene=" + encodeURIComponent("Main Menu");
+
+        var container = document.getElementById("levels-container");
+        container.innerHTML = "";
+
+        ch.layers.forEach(function (layer) {
+          var block = document.createElement("div");
+          var le = getLayerEval(layer);
+          block.className = "layer-block" + (le.gold ? " is-gold" : "");
+
+          var head = document.createElement("div");
+          head.className = "layer-head";
+          var titleSpan = document.createElement("span");
+          titleSpan.textContent = layer.name;
+          head.appendChild(titleSpan);
+          if (le.meta) {
+            head.appendChild(createRankBox(le.meta));
+          }
+          block.appendChild(head);
+
+          var list = document.createElement("div");
+          list.className = "level-list";
+
+          layer.levels.forEach(function (lv) {
+            var unlocked = isLevelUnlocked(lv, ch);
+            var ev = getLevelEval(lv);
+            var el = document.createElement(unlocked ? "a" : "button");
+            el.className = "uk-row level-row";
+            if (!unlocked) {
+              el.type = "button";
+              el.classList.add("is-locked");
+              el.addEventListener("click", function () {
+                setStatus("LEVEL LOCKED IN SAVE — ENABLE UNLOCK ALL IN TWEAKS TO JUMP DIRECTLY.", true);
+              });
+            } else {
+              el.href = buildLaunchHref(ch.id, lv.scene);
+              if (ev.gold) el.classList.add("is-gold");
+            }
+
+            var left = document.createElement("span");
+            left.className = "uk-row-label";
+            var nameText = document.createElement("span");
+            nameText.textContent = unlocked ? (lv.code + ": " + lv.label) : (lv.code + ": ???");
+            left.appendChild(nameText);
+
+            if (unlocked && (ev.secretsTotal > 0 || lv.challenge)) {
+              var metaRow = document.createElement("span");
+              metaRow.className = "level-meta";
+              if (ev.secretsTotal > 0) {
+                var pips = document.createElement("span");
+                pips.className = "secrets-pips";
+                pips.title = ev.secretsFound + "/" + ev.secretsTotal + " Secrets";
+                for (var s = 0; s < ev.secretsTotal; s++) {
+                  var pip = document.createElement("span");
+                  pip.className = "pip" + (s < ev.secretsFound ? " is-found" : "");
+                  pips.appendChild(pip);
+                }
+                metaRow.appendChild(pips);
+              }
+              if (lv.challenge) {
+                var ctag = document.createElement("span");
+                ctag.className = "challenge-tag" + (ev.challenge ? " is-done" : "");
+                ctag.textContent = ev.challenge ? "CHALLENGE COMPLETE" : "CHALLENGE";
+                metaRow.appendChild(ctag);
+              }
+              left.appendChild(metaRow);
+            }
+            el.appendChild(left);
+
+            if (unlocked && lv.levelNum > 0) {
+              el.appendChild(createRankBox(ev.meta));
+            }
+
+            list.appendChild(el);
+          });
+
+          block.appendChild(list);
+          container.appendChild(block);
+        });
+      }
+
+      function renderDifficultyView() {
+        var list = document.getElementById("difficulty-list");
+        list.innerHTML = "";
+        var cur = Number(state.prefs.difficulty);
+        if (isNaN(cur)) cur = 2;
+
+        DIFFICULTIES.forEach(function (d) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "uk-row";
+          if (cur === d.id) btn.classList.add("is-gold");
+
+          var copy = document.createElement("span");
+          copy.className = "uk-row-label";
+          var title = document.createElement("span");
+          title.textContent = d.name;
+          var sub = document.createElement("span");
+          sub.className = "uk-row-sub";
+          sub.textContent = d.desc;
+          copy.appendChild(title);
+          copy.appendChild(sub);
+          btn.appendChild(copy);
+
+          var tag = document.createElement("span");
+          tag.className = "rank-box" + (cur === d.id ? " is-gold" : "");
+          tag.textContent = cur === d.id ? "*" : "";
+          btn.appendChild(tag);
+
+          btn.addEventListener("click", async function () {
+            state.prefs.difficulty = d.id;
+            await writePrefsJson(state.prefs);
+            await reloadFromIdbfs();
+            showView("chapters");
+          });
+          list.appendChild(btn);
+        });
+      }
+
+      function addToggleRow(parent, name, hint, checked, onChange) {
+        var row = document.createElement("div");
+        row.className = "control-row";
+        var copy = document.createElement("div");
+        copy.className = "control-copy";
+        var n = document.createElement("span");
+        n.className = "control-name";
+        n.textContent = name;
+        copy.appendChild(n);
+        if (hint) {
+          var h = document.createElement("span");
+          h.className = "control-hint";
+          h.textContent = hint;
+          copy.appendChild(h);
+        }
+
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "toggle-btn";
+        btn.setAttribute("role", "switch");
+        btn.setAttribute("aria-checked", String(Boolean(checked)));
+        btn.textContent = checked ? "ON" : "OFF";
+        btn.addEventListener("click", function () {
+          var next = btn.getAttribute("aria-checked") !== "true";
+          btn.setAttribute("aria-checked", String(next));
+          btn.textContent = next ? "ON" : "OFF";
+          onChange(next);
+        });
+
+        row.appendChild(copy);
+        row.appendChild(btn);
+        parent.appendChild(row);
+      }
+
+      function addRangeRow(parent, name, hint, min, max, step, value, formatFn, onChange) {
+        var row = document.createElement("div");
+        row.className = "control-row";
+        var copy = document.createElement("div");
+        copy.className = "control-copy";
+        var n = document.createElement("span");
+        n.className = "control-name";
+        n.textContent = name;
+        copy.appendChild(n);
+        if (hint) {
+          var h = document.createElement("span");
+          h.className = "control-hint";
+          h.textContent = hint;
+          copy.appendChild(h);
+        }
+
+        var wrap = document.createElement("div");
+        wrap.className = "range-wrap";
+        var input = document.createElement("input");
+        input.type = "range";
+        input.min = String(min);
+        input.max = String(max);
+        input.step = String(step);
+        input.value = String(value);
+        input.setAttribute("aria-label", name);
+
+        var valSpan = document.createElement("span");
+        valSpan.className = "range-val";
+        valSpan.textContent = formatFn(value);
+
+        input.addEventListener("input", function () {
+          var v = Number(input.value);
+          valSpan.textContent = formatFn(v);
+        });
+        input.addEventListener("change", function () {
+          onChange(Number(input.value));
+        });
+
+        wrap.appendChild(input);
+        wrap.appendChild(valSpan);
+        row.appendChild(copy);
+        row.appendChild(wrap);
+        parent.appendChild(row);
+      }
+
+      function renderTweaksView() {
+        var list = document.getElementById("tweaks-list");
+        list.innerHTML = "";
+
+        addToggleRow(
+          list,
+          "Unlock All Chapters & Levels",
+          null,
+          state.webSettings.unlockAll,
+          function (v) {
+            state.webSettings.unlockAll = v;
+            saveWebSettings();
+            renderAll();
+          }
+        );
+
+        addRangeRow(
+          list,
+          "Master Volume",
+          null,
+          0, 1, 0.05,
+          typeof state.prefs.allVolume === "number" ? state.prefs.allVolume : 1,
+          function (v) { return Math.round(v * 100) + "%"; },
+          function (v) { state.prefs.allVolume = v; writePrefsJson(state.prefs); }
+        );
+
+        addRangeRow(
+          list,
+          "Music Volume",
+          null,
+          0, 1, 0.05,
+          typeof state.prefs.musicVolume === "number" ? state.prefs.musicVolume : 0.6,
+          function (v) { return Math.round(v * 100) + "%"; },
+          function (v) { state.prefs.musicVolume = v; writePrefsJson(state.prefs); }
+        );
+
+        addRangeRow(
+          list,
+          "SFX Volume",
+          null,
+          0, 1, 0.05,
+          typeof state.prefs.sfxVolume === "number" ? state.prefs.sfxVolume : 1,
+          function (v) { return Math.round(v * 100) + "%"; },
+          function (v) { state.prefs.sfxVolume = v; writePrefsJson(state.prefs); }
+        );
+
+        addRangeRow(
+          list,
+          "Mouse Sensitivity",
+          null,
+          5, 150, 1,
+          typeof state.prefs.mouseSensitivity === "number" ? state.prefs.mouseSensitivity : 50,
+          function (v) { return String(Math.round(v)); },
+          function (v) { state.prefs.mouseSensitivity = v; writePrefsJson(state.prefs); }
+        );
+
+        addRangeRow(
+          list,
+          "Field of View",
+          null,
+          60, 130, 1,
+          typeof state.prefs.fieldOfView === "number" ? state.prefs.fieldOfView : 105,
+          function (v) { return Math.round(v) + "deg"; },
+          function (v) { state.prefs.fieldOfView = v; writePrefsJson(state.prefs); }
+        );
+
+        addToggleRow(
+          list,
+          "Camera Tilt",
+          null,
+          state.prefs.cameraTilt !== false,
+          function (v) { state.prefs.cameraTilt = v; writePrefsJson(state.prefs); }
+        );
+
+        addToggleRow(
+          list,
+          "Subtitles",
+          null,
+          Boolean(state.prefs.subtitlesEnabled),
+          function (v) { state.prefs.subtitlesEnabled = v; writePrefsJson(state.prefs); }
+        );
+
+        addToggleRow(
+          list,
+          "Major Assists",
+          null,
+          Boolean(state.prefs.majorAssist),
+          function (v) { state.prefs.majorAssist = v; writePrefsJson(state.prefs); }
+        );
+      }
+
+      function renderSettingsView() {
+        var list = document.getElementById("settings-list");
+        list.innerHTML = "";
+
+        addToggleRow(
+          list,
+          "Auto Fullscreen",
+          null,
+          state.webSettings.autoFullscreen,
+          function (v) { state.webSettings.autoFullscreen = v; saveWebSettings(); }
+        );
+
+        addToggleRow(
+          list,
+          "Lock Mouse on Input",
+          null,
+          state.webSettings.lockPointerOnInput,
+          function (v) { state.webSettings.lockPointerOnInput = v; saveWebSettings(); }
+        );
+
+        addToggleRow(
+          list,
+          "Ctrl+W Safe Capture",
+          null,
+          state.webSettings.ctrlWSafeCapture,
+          function (v) { state.webSettings.ctrlWSafeCapture = v; saveWebSettings(); }
+        );
+
+        addToggleRow(
+          list,
+          "Confirm Tab Close",
+          null,
+          state.webSettings.beforeunloadGuard,
+          function (v) { state.webSettings.beforeunloadGuard = v; saveWebSettings(); }
+        );
+
+        addToggleRow(
+          list,
+          "Direct Level Launch",
+          null,
+          state.webSettings.directLaunchMode !== "menu",
+          function (v) {
+            state.webSettings.directLaunchMode = v ? "level" : "menu";
+            saveWebSettings();
+          }
+        );
+
+        renderCloudSettingsRows(list);
+        updateStorageInfo();
+        refreshOfflineCacheCount();
+      }
+
+      async function registerOfflineSw() {
+        if (!("serviceWorker" in navigator)) return null;
+        try {
+          var reg = await navigator.serviceWorker.register("./sw.js", { scope: "./" });
+          return reg;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      async function postSwMessage(msg) {
+        if (!("serviceWorker" in navigator)) return;
+        try {
+          var reg = await navigator.serviceWorker.getRegistration("./");
+          var target = (reg && (reg.active || reg.waiting || reg.installing)) || navigator.serviceWorker.controller;
+          if (target) target.postMessage(msg);
+        } catch (_) {}
+      }
+
+      async function isOpfsBundleCached(chunksRoot, dirName, metaName, entries, expectedHash, rawTotal) {
+        try {
+          var dir = await chunksRoot.getDirectoryHandle(dirName);
+          var mh = await dir.getFileHandle(metaName);
+          var mf = await mh.getFile();
+          var meta = JSON.parse(await mf.text());
+          if (!meta || meta.hash !== expectedHash || meta.size !== rawTotal) return false;
+          for (var i = 0; i < entries.length; i++) {
+            var fh = await dir.getFileHandle(entries[i].kind + ".bin");
+            var f = await fh.getFile();
+            if (!f || (entries[i].size && f.size !== entries[i].size)) return false;
+          }
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      async function streamGzipPartsToOpfs(chunksRoot, dirName, metaName, entries, partUrls, expectedHash, rawTotal, onBytes) {
+        if (await isOpfsBundleCached(chunksRoot, dirName, metaName, entries, expectedHash, rawTotal)) {
+          onBytes(rawTotal);
+          return;
+        }
+        var dir = await chunksRoot.getDirectoryHandle(dirName, { create: true });
+        var writables = [];
+        try {
+          for (var wi = 0; wi < entries.length; wi++) {
+            var fh = await dir.getFileHandle(entries[wi].kind + ".bin", { create: true });
+            writables.push(await fh.createWritable());
+          }
+          var pi = 0;
+          var curReader = null;
+          var rawStream = new ReadableStream({
+            async pull(controller) {
+              while (true) {
+                if (state.offlineDl.cancelled) throw new Error("Download cancelled");
+                if (!curReader) {
+                  if (pi >= partUrls.length) {
+                    controller.close();
+                    return;
+                  }
+                  var resp = await fetch(partUrls[pi++], { cache: "no-store" });
+                  if (!resp.ok || !resp.body) throw new Error("Failed fetching chunk " + partUrls[pi - 1]);
+                  curReader = resp.body.getReader();
+                }
+                var step = await curReader.read();
+                if (step.done) {
+                  curReader = null;
+                  continue;
+                }
+                if (step.value && step.value.byteLength) {
+                  controller.enqueue(step.value);
+                  return;
+                }
+              }
+            }
+          });
+          var outReader = (typeof DecompressionStream === "function"
+            ? rawStream.pipeThrough(new DecompressionStream("gzip"))
+            : rawStream).getReader();
+
+          var ei = 0;
+          var ew = 0;
+          var totalWritten = 0;
+          while (true) {
+            if (state.offlineDl.cancelled) throw new Error("Download cancelled");
+            var step = await outReader.read();
+            if (step.done) break;
+            var buf = step.value;
+            if (!buf || !buf.byteLength) continue;
+            var off = 0;
+            while (off < buf.byteLength) {
+              while (ei < entries.length && entries[ei].size && ew >= entries[ei].size) {
+                ei++;
+                ew = 0;
+              }
+              if (ei >= entries.length) break;
+              var cap = entries[ei].size ? (entries[ei].size - ew) : (buf.byteLength - off);
+              var take = Math.min(cap, buf.byteLength - off);
+              await writables[ei].write(buf.subarray(off, off + take));
+              ew += take;
+              totalWritten += take;
+              onBytes(take);
+              off += take;
+            }
+          }
+          for (var ki = 0; ki < writables.length; ki++) {
+            await writables[ki].close();
+          }
+          writables = [];
+          if (rawTotal && totalWritten !== rawTotal) {
+            throw new Error("Size mismatch (" + totalWritten + " != " + rawTotal + ")");
+          }
+          var mo = await dir.getFileHandle(metaName, { create: true });
+          var mw = await mo.createWritable();
+          await mw.write(JSON.stringify({ hash: expectedHash, size: rawTotal }));
+          await mw.close();
+        } catch (err) {
+          for (var ai = 0; ai < writables.length; ai++) {
+            try { await writables[ai].abort(); } catch (_) {}
+          }
+          throw err;
+        }
+      }
+
+      async function refreshOfflineCacheCount() {
+        var ids = CHAPTER_DEFS.map(function (c) { return c.id; });
+        var count = 0;
+        if (navigator.storage && typeof navigator.storage.getDirectory === "function") {
+          try {
+            var root = await navigator.storage.getDirectory();
+            var chunksRoot = await root.getDirectoryHandle("ultrakill-chunks");
+            for (var i = 0; i < ids.length; i++) {
+              try {
+                var manResp = await fetch("./" + ids[i] + "/Build/chunks.json", { cache: "no-store" });
+                if (!manResp.ok) continue;
+                var man = await manResp.json();
+                var chKey = ((man.data && man.data.file) || (ids[i] + ".data")).replace(/\.[^.]+$/, "");
+                var dOk = man.data && await isOpfsBundleCached(chunksRoot, chKey, "data.meta.json", [{ kind: "data", size: man.data.size }], man.data.hash, man.data.size);
+                var rtOk = !man.runtime || await isOpfsBundleCached(chunksRoot, "shared-" + man.runtime.hash, "runtime.meta.json", man.runtime.entries || [], man.runtime.hash, man.runtime.rawSize);
+                if (dOk && rtOk) count++;
+              } catch (_) {}
+            }
+          } catch (_) {}
+        }
+        state.offlineDl.cachedCount = count;
+        state.offlineDl.totalChapters = ids.length;
+        updateOfflineDlUI();
+        return count;
+      }
+
+      function updateOfflineDlUI() {
+        var hint = document.getElementById("offline-cache-hint");
+        var btn = document.getElementById("btn-download-all-chapters");
+        if (hint) {
+          if (state.offlineDl.active) {
+            hint.textContent = state.offlineDl.progressLabel || "CACHING CHAPTERS FOR OFFLINE PLAY...";
+          } else if (state.offlineDl.progressLabel && /ERROR|CANCELLED/.test(state.offlineDl.progressLabel)) {
+            hint.textContent = state.offlineDl.progressLabel;
+          } else {
+            hint.textContent = state.offlineDl.cachedCount + "/" + state.offlineDl.totalChapters + " CHAPTERS CACHED IN OPFS + SHELL (~1.6 GB FULL GAME)";
+          }
+        }
+        if (btn) {
+          if (state.offlineDl.active) {
+            btn.textContent = "CANCEL";
+            btn.className = "uk-btn is-danger";
+          } else {
+            btn.textContent = state.offlineDl.cachedCount >= state.offlineDl.totalChapters ? "RE-VERIFY OFFLINE" : "DOWNLOAD ALL CHAPTERS";
+            btn.className = "uk-btn";
+          }
+        }
+      }
+
+      async function downloadAllChaptersOffline() {
+        if (state.offlineDl.active) {
+          state.offlineDl.cancelled = true;
+          updateOfflineDlUI();
+          return;
+        }
+        if (!navigator.storage || typeof navigator.storage.getDirectory !== "function") {
+          setStatus("OPFS STORAGE UNAVAILABLE IN THIS BROWSER.", true);
+          return;
+        }
+        state.offlineDl.active = true;
+        state.offlineDl.cancelled = false;
+        state.offlineDl.progressLabel = "PREPARING OFFLINE SERVICE WORKER & MANIFESTS...";
+        updateOfflineDlUI();
+
+        try {
+          if (typeof navigator.storage.persist === "function") {
+            try { await navigator.storage.persist(); } catch (_) {}
+          }
+          await registerOfflineSw();
+          var ids = CHAPTER_DEFS.map(function (c) { return c.id; });
+          var manifests = {};
+          var shellUrls = [
+            "./",
+            "./index.html",
+            "./offline.html",
+            "./launcher.html",
+            "./assets/chapters.js",
+            "./assets/gdrive-sync.js",
+            "./assets/fflate.min.js",
+            "./assets/lzma_worker.min.js",
+            "./assets/VCR_OSD_MONO.ttf",
+            "./assets/splashscreen.webm"
+          ];
+          var totalRaw = 0;
+          var seenRt = {};
+          for (var i = 0; i < ids.length; i++) {
+            var ch = ids[i];
+            var resp = await fetch("./" + ch + "/Build/chunks.json", { cache: "no-store" });
+            if (!resp.ok) throw new Error("Missing manifest for " + ch);
+            var man = await resp.json();
+            manifests[ch] = man;
+            shellUrls.push("./" + ch + "/", "./" + ch + "/index.html", "./" + ch + "/Build/" + ch + ".loader.js", "./" + ch + "/Build/chunks.json");
+            if (man.data) totalRaw += man.data.size || 0;
+            if (man.runtime && !seenRt[man.runtime.hash]) {
+              seenRt[man.runtime.hash] = true;
+              totalRaw += man.runtime.rawSize || 0;
+            }
+          }
+          await postSwMessage({ type: "CACHE_SHELL", urls: shellUrls });
+
+          var root = await navigator.storage.getDirectory();
+          var chunksRoot = await root.getDirectoryHandle("ultrakill-chunks", { create: true });
+          var doneRaw = 0;
+          var doneRt = {};
+
+          function resolveUrl(chId, part) {
+            if (part.indexOf("../") === 0) return "./" + part.slice(3);
+            if (part.indexOf("/") === 0 || /^https?:\/\//i.test(part)) return part;
+            return "./" + chId + "/Build/" + part;
+          }
+
+          for (var j = 0; j < ids.length; j++) {
+            var chId = ids[j];
+            var m = manifests[chId];
+            if (m.runtime && !doneRt[m.runtime.hash]) {
+              var rtUrls = (m.runtime.parts || []).map(function (p) { return resolveUrl(chId, p); });
+              await streamGzipPartsToOpfs(chunksRoot, "shared-" + m.runtime.hash, "runtime.meta.json", m.runtime.entries || [], rtUrls, m.runtime.hash, m.runtime.rawSize, function (delta) {
+                doneRaw += delta;
+                var pct = totalRaw ? Math.min(100, Math.round((doneRaw / totalRaw) * 100)) : 0;
+                state.offlineDl.progressLabel = "CACHING RUNTIME (" + (j + 1) + "/" + ids.length + ") — " + pct + "%";
+                updateOfflineDlUI();
+              });
+              doneRt[m.runtime.hash] = true;
+            }
+            if (m.data) {
+              var dUrls = (m.data.parts || []).map(function (p) { return resolveUrl(chId, p); });
+              var chKey = ((m.data && m.data.file) || (chId + ".data")).replace(/\.[^.]+$/, "");
+              await streamGzipPartsToOpfs(chunksRoot, chKey, "data.meta.json", [{ kind: "data", size: m.data.size }], dUrls, m.data.hash, m.data.size, function (delta) {
+                doneRaw += delta;
+                var pct = totalRaw ? Math.min(100, Math.round((doneRaw / totalRaw) * 100)) : 0;
+                state.offlineDl.progressLabel = "CACHING " + chId.toUpperCase() + " (" + (j + 1) + "/" + ids.length + ") — " + pct + "%";
+                updateOfflineDlUI();
+              });
+            }
+          }
+
+          state.offlineDl.active = false;
+          state.offlineDl.progressLabel = "";
+          await refreshOfflineCacheCount();
+          updateStorageInfo();
+          setStatus("ALL " + ids.length + " CHAPTERS CACHED FOR OFFLINE BROWSER PLAY.", false);
+        } catch (err) {
+          state.offlineDl.active = false;
+          var msg = err && err.message ? err.message : "FAILED";
+          state.offlineDl.progressLabel = state.offlineDl.cancelled ? "CANCELLED BY USER" : ("ERROR: " + msg.toUpperCase());
+          await refreshOfflineCacheCount();
+          setStatus("OFFLINE CACHE: " + state.offlineDl.progressLabel, true);
+        }
+      }
+
+      function renderOfflineSettingsRows(list) {
+        var cacheRow = document.createElement("div");
+        cacheRow.className = "control-row";
+        var copy = document.createElement("div");
+        copy.className = "control-copy";
+        var nameEl = document.createElement("span");
+        nameEl.className = "control-name";
+        nameEl.textContent = "Download All Chapters";
+        var hintEl = document.createElement("span");
+        hintEl.className = "control-hint";
+        hintEl.id = "offline-cache-hint";
+        copy.appendChild(nameEl);
+        copy.appendChild(hintEl);
+
+        var dlBtn = document.createElement("button");
+        dlBtn.type = "button";
+        dlBtn.className = "uk-btn";
+        dlBtn.id = "btn-download-all-chapters";
+        dlBtn.addEventListener("click", downloadAllChaptersOffline);
+        cacheRow.appendChild(copy);
+        cacheRow.appendChild(dlBtn);
+        list.appendChild(cacheRow);
+
+        var portRow = document.createElement("div");
+        portRow.className = "control-row";
+        var pCopy = document.createElement("div");
+        pCopy.className = "control-copy";
+        var pName = document.createElement("span");
+        pName.className = "control-name";
+        pName.textContent = "Portable Offline Files";
+        var pHint = document.createElement("span");
+        pHint.className = "control-hint";
+        pHint.textContent = "Export self-contained Base64 HTML or custom .ukpak + launcher";
+        pCopy.appendChild(pName);
+        pCopy.appendChild(pHint);
+
+        var pBtns = document.createElement("div");
+        pBtns.className = "action-group";
+        [
+          ["SINGLE-FILE HTML", "./offline.html?mode=single"],
+          ["DUAL-FILE (.PAK)", "./offline.html?mode=pak"],
+          ["LAUNCHER", "./launcher.html"]
+        ].forEach(function (pair) {
+          var a = document.createElement("a");
+          a.className = "uk-btn";
+          a.href = pair[1];
+          a.textContent = pair[0];
+          a.style.textDecoration = "none";
+          pBtns.appendChild(a);
+        });
+        portRow.appendChild(pCopy);
+        portRow.appendChild(pBtns);
+        list.appendChild(portRow);
+
+        updateOfflineDlUI();
+      }
+
+      function renderCloudSettingsRows(list) {
+        var cloudState = driveSync ? driveSync.getState() : {
+          enabled: false,
+          syncLink: "",
+          clientIdConfigured: false,
+          clientId: "",
+          hasServerAuth: false,
+          connected: false,
+          syncing: false,
+          autoSync: true,
+          lastSyncAt: 0,
+          lastSummary: ""
+        };
+        if (!cloudState.enabled) {
+          return;
+        }
+
+        addToggleRow(
+          list,
+          "Google Drive Auto-Sync",
+          "Sync saves automatically on launch and changes",
+          cloudState.autoSync,
+          function (v) {
+            if (driveSync) {
+              driveSync.setAutoSync(v);
+              if (v && cloudState.connected) {
+                driveSync.scheduleAutoSync(200);
+              }
+            }
+          }
+        );
+
+        var actionRow = document.createElement("div");
+        actionRow.className = "control-row";
+        var copy = document.createElement("div");
+        copy.className = "control-copy";
+        var nameEl = document.createElement("span");
+        nameEl.className = "control-name";
+        nameEl.textContent = "Google Drive Cloud Sync";
+        var hintEl = document.createElement("span");
+        hintEl.className = "control-hint";
+        if (cloudState.connected) {
+          var modeTag = cloudState.hasRefreshCookie
+            ? "REFRESH COOKIE ACTIVE"
+            : (cloudState.hasSessionToken ? "1HR TAB CACHE" : "RECONNECT ON SYNC");
+          hintEl.textContent = (cloudState.lastSummary || "CONNECTED") + " // " + modeTag;
+        } else {
+          hintEl.textContent = cloudState.clientIdConfigured
+            ? "Stores saves privately in Drive AppData"
+            : "Set GOOGLE_CLIENT_ID in Cloudflare env or below";
+        }
+        copy.appendChild(nameEl);
+        copy.appendChild(hintEl);
+
+        var btns = document.createElement("div");
+        btns.className = "action-group";
+        btns.style.flexWrap = "nowrap";
+        btns.style.flexShrink = "0";
+        if (cloudState.connected) {
+          var syncBtn = document.createElement("button");
+          syncBtn.type = "button";
+          syncBtn.className = "uk-btn";
+          syncBtn.disabled = cloudState.syncing;
+          syncBtn.textContent = cloudState.syncing ? "SYNCING..." : "SYNC NOW";
+          syncBtn.addEventListener("click", handleDriveSyncClick);
+          btns.appendChild(syncBtn);
+
+          var discBtn = document.createElement("button");
+          discBtn.type = "button";
+          discBtn.className = "uk-btn is-danger";
+          discBtn.textContent = "DISCONNECT";
+          discBtn.addEventListener("click", function () {
+            if (driveSync) {
+              driveSync.disconnect().then(function () {
+                setStatus("GOOGLE DRIVE DISCONNECTED.", false);
+              });
+            }
+          });
+          btns.appendChild(discBtn);
+        } else {
+          var connBtn = document.createElement("button");
+          connBtn.type = "button";
+          connBtn.className = "uk-btn";
+          connBtn.textContent = "CONNECT GOOGLE DRIVE";
+          connBtn.addEventListener("click", handleDriveConnectClick);
+          btns.appendChild(connBtn);
+        }
+
+        actionRow.appendChild(copy);
+        actionRow.appendChild(btns);
+        list.appendChild(actionRow);
+
+        if (!cloudState.hasServerAuth || !cloudState.clientIdConfigured) {
+          var idRow = document.createElement("div");
+          idRow.className = "control-row";
+          var idInput = document.createElement("input");
+          idInput.type = "text";
+          idInput.className = "uk-input";
+          idInput.placeholder = "GOOGLE OAUTH CLIENT ID (*.apps.googleusercontent.com)";
+          idInput.value = cloudState.clientId || "";
+          idInput.setAttribute("aria-label", "Google OAuth Client ID");
+
+          var saveIdBtn = document.createElement("button");
+          saveIdBtn.type = "button";
+          saveIdBtn.className = "uk-btn";
+          saveIdBtn.textContent = "SAVE ID";
+          saveIdBtn.addEventListener("click", function () {
+            if (driveSync) {
+              driveSync.setClientIdOverride(idInput.value);
+              setStatus(idInput.value.trim() ? "GOOGLE CLIENT ID SAVED." : "GOOGLE CLIENT ID CLEARED.", false);
+            }
+          });
+          idRow.appendChild(idInput);
+          idRow.appendChild(saveIdBtn);
+          list.appendChild(idRow);
+        }
+      }
+
+      async function updateStorageInfo() {
+        var infoEl = document.getElementById("storage-info");
+        if (!navigator.storage || !navigator.storage.estimate) {
+          infoEl.textContent = "";
+          return;
+        }
+        try {
+          if (typeof navigator.storage.persisted === "function" && typeof navigator.storage.persist === "function") {
+            var already = await navigator.storage.persisted();
+            if (!already) await navigator.storage.persist();
+          }
+          var est = await navigator.storage.estimate();
+          var usedMb = ((est.usage || 0) / (1024 * 1024)).toFixed(1);
+          infoEl.textContent = "CACHE USED: " + usedMb + " MB";
+        } catch (_) {
+          infoEl.textContent = "";
+        }
+      }
+
+      function fitToViewport() {
+        var frame = document.querySelector(".terminal-frame");
+        if (!frame) return;
+        var w = frame.offsetWidth || 500;
+        var h = frame.offsetHeight || 500;
+        var availW = Math.max(240, window.innerWidth - 32);
+        var availH = Math.max(240, window.innerHeight - 28);
+        var scale = Math.min(availW / w, availH / h);
+        if (!isFinite(scale) || scale <= 0) scale = 1;
+        frame.style.setProperty("--ui-scale", String(scale));
+      }
+
+      window.addEventListener("resize", fitToViewport);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(fitToViewport);
+      }
+
+      function showView(viewName) {
+        state.view = viewName;
+        state.pendingConfirm = null;
+        resetConfirmButtons();
+        setStatus("");
+        ["chapters", "levels", "difficulty", "tweaks", "settings"].forEach(function (v) {
+          var el = document.getElementById("view-" + v);
+          if (el) el.hidden = (v !== viewName);
+        });
+        renderAll();
+      }
+
+      function renderAll() {
+        renderChapterView();
+        if (state.view === "levels") renderLevelsView();
+        if (state.view === "difficulty") renderDifficultyView();
+        if (state.view === "tweaks") renderTweaksView();
+        if (state.view === "settings") renderSettingsView();
+        fitToViewport();
+      }
+
+      function resetConfirmButtons() {
+        document.getElementById("btn-wipe").textContent = "WIPE SLOT";
+        document.getElementById("btn-wipe-all-idbfs").textContent = "WIPE ALL DATA";
+        document.getElementById("btn-clear-wasm-cache").textContent = "CLEAR CACHE";
+        document.getElementById("btn-reset-prefs").textContent = "RESET";
+      }
+
+      function confirmStep(key, btnEl, confirmText, actionFn) {
+        if (state.pendingConfirm === key) {
+          state.pendingConfirm = null;
+          resetConfirmButtons();
+          actionFn();
+          return;
+        }
+        resetConfirmButtons();
+        state.pendingConfirm = key;
+        btnEl.textContent = confirmText;
+      }
+
+      // Event bindings
+      document.getElementById("btn-difficulty").addEventListener("click", function () {
+        showView("difficulty");
+      });
+      document.getElementById("btn-open-tweaks").addEventListener("click", function () {
+        showView("tweaks");
+      });
+      document.getElementById("btn-open-settings").addEventListener("click", function () {
+        showView("settings");
+      });
+
+      document.querySelectorAll("[data-back]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          showView(btn.getAttribute("data-back"));
+        });
+      });
+
+      window.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && state.view !== "chapters") {
+          e.preventDefault();
+          showView("chapters");
+        }
+      });
+
+      document.querySelectorAll(".slot-btn").forEach(function (btn) {
+        btn.addEventListener("click", async function () {
+          var idx = Number(btn.getAttribute("data-slot")) || 0;
+          state.prefs.selectedSaveSlot = idx;
+          await writePrefsJson(state.prefs);
+          await reloadFromIdbfs();
+          setStatus("SWITCHED TO SAVE SLOT " + (idx + 1) + ".", false);
+        });
+      });
+
+      document.getElementById("btn-export").addEventListener("click", async function () {
+        var entries = await readAllSharedEntries();
+        var files = {};
+        Object.keys(entries).forEach(function (k) {
+          var val = entries[k];
+          if (!val) return;
+          files[k] = {
+            timestamp: val.timestamp ? new Date(val.timestamp).toISOString() : new Date().toISOString(),
+            mode: val.mode || 33206,
+            contents: val.contents ? Array.from(new Uint8Array(val.contents)) : []
+          };
+        });
+        var payload = JSON.stringify({ version: 1, prefix: SHARED_PREFIX, files: files });
+        var blob = new Blob([payload], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "ultrakill-web-shared-save.json";
+        a.click();
+        URL.revokeObjectURL(url);
+        setStatus("EXPORTED " + Object.keys(files).length + " SHARED SAVE ENTRIES.", false);
+      });
+
+      document.getElementById("btn-import").addEventListener("click", function () {
+        document.getElementById("import-file").click();
+      });
+
+      document.getElementById("import-file").addEventListener("change", function (ev) {
+        var file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        file.text().then(function (txt) {
+          var parsed = JSON.parse(txt);
+          if (!parsed || !parsed.files) throw new Error("Invalid save JSON");
+          return withIdbfs("readwrite", function (store) {
+            ensureDirEntries(store, [SHARED_PREFIX, PREFS_DIR, SAVES_DIR]);
+            Object.keys(parsed.files).forEach(function (key) {
+              if (key.indexOf(SHARED_PREFIX) !== 0) return;
+              var entry = parsed.files[key];
+              var rec = {
+                timestamp: new Date(entry.timestamp || Date.now()),
+                mode: entry.mode || 33206
+              };
+              if (rec.mode !== 16895 || (entry.contents && entry.contents.length)) {
+                rec.contents = new Uint8Array(entry.contents || []);
+              }
+              store.put(rec, key);
+            });
+          });
+        }).then(function () {
+          return reloadFromIdbfs();
+        }).then(function () {
+          if (driveSync) driveSync.scheduleAutoSync();
+          setStatus("SAVE ARCHIVE IMPORTED CLEANLY.", false);
+        }).catch(function (err) {
+          setStatus("IMPORT FAILED: " + (err && err.message ? err.message : "INVALID FILE"), true);
+        });
+        ev.target.value = "";
+      });
+
+      function deleteIdbfsByPrefix(prefix) {
+        var deletedKeys = [];
+        return withIdbfs("readwrite", function (store) {
+          return new Promise(function (resolve) {
+            var cur = store.openCursor();
+            cur.onsuccess = function (e) {
+              var cursor = e.target.result;
+              if (!cursor) { resolve(deletedKeys); return; }
+              if (typeof cursor.key === "string" && cursor.key.indexOf(prefix) === 0) {
+                if (cursor.value && cursor.value.mode !== 16895) {
+                  deletedKeys.push(cursor.key);
+                }
+                cursor.delete();
+              }
+              cursor.continue();
+            };
+          });
+        }).then(function () { return deletedKeys; });
+      }
+
+      document.getElementById("btn-wipe").addEventListener("click", function () {
+        var activeSlot = Math.max(0, Math.min(4, Number(state.prefs.selectedSaveSlot) || 0));
+        confirmStep("wipe-slot", this, "CONFIRM WIPE SLOT " + (activeSlot + 1) + "?", async function () {
+          var prefix = SAVES_DIR + "/Slot" + (activeSlot + 1) + "/";
+          var wiped = await deleteIdbfsByPrefix(prefix);
+          if (driveSync) {
+            driveSync.recordLocalWipe(wiped);
+            driveSync.scheduleAutoSync();
+          }
+          await reloadFromIdbfs();
+          setStatus("SLOT " + (activeSlot + 1) + " WIPED.", false);
+        });
+      });
+
+      document.getElementById("btn-reset-prefs").addEventListener("click", function () {
+        confirmStep("reset-prefs", this, "CONFIRM RESET?", async function () {
+          state.prefs = Object.assign({}, DEFAULT_PREFS);
+          await writePrefsJson(state.prefs);
+          await reloadFromIdbfs();
+          setStatus("IN-GAME PREFS RESET TO DEFAULTS.", false);
+        });
+      });
+
+      document.getElementById("btn-clear-wasm-cache").addEventListener("click", function () {
+        confirmStep("clear-cache", this, "CONFIRM CLEAR?", async function () {
+          try {
+            if (window.indexedDB) {
+              await new Promise(function (resolve) {
+                var req = indexedDB.deleteDatabase("UnityCache");
+                req.onsuccess = resolve;
+                req.onerror = resolve;
+                req.onblocked = resolve;
+              });
+            }
+            if (navigator.storage && typeof navigator.storage.getDirectory === "function") {
+              var opfsRoot = await navigator.storage.getDirectory();
+              await opfsRoot.removeEntry("ultrakill-chunks", { recursive: true }).catch(function () {});
+            }
+            await postSwMessage({ type: "CLEAR_SHELL" });
+            refreshOfflineCacheCount();
+            updateStorageInfo();
+            setStatus("WASM & OPFS CACHE CLEARED (SAVES KEPT).", false);
+          } catch (_) {
+            setStatus("FAILED TO CLEAR CACHE.", true);
+          }
+        });
+      });
+
+      document.getElementById("btn-wipe-all-idbfs").addEventListener("click", function () {
+        confirmStep("wipe-all", this, "CONFIRM WIPE ALL?", async function () {
+          var wiped = await deleteIdbfsByPrefix(SHARED_PREFIX);
+          if (driveSync) {
+            driveSync.recordLocalWipe(wiped);
+            driveSync.scheduleAutoSync();
+          }
+          await reloadFromIdbfs();
+          updateStorageInfo();
+          setStatus("ALL SHARED SAVES & PREFS WIPED.", false);
+        });
+      });
+
+      function renderCloudDock() {
+        if (!driveSync) return;
+        var st = driveSync.getState();
+        var cloudRow = document.getElementById("cloud-row");
+        if (cloudRow) {
+          cloudRow.hidden = !st.enabled;
+        }
+        var connBtn = document.getElementById("btn-cloud-connect");
+        var syncBtn = document.getElementById("btn-cloud-sync");
+        var autoBtn = document.getElementById("btn-cloud-autosync");
+        if (!st.enabled) {
+          if (syncBtn) syncBtn.hidden = true;
+          if (autoBtn) autoBtn.hidden = true;
+          fitToViewport();
+          return;
+        }
+        if (connBtn) {
+          if (st.connected) {
+            connBtn.textContent = "DRIVE: CONNECTED";
+            connBtn.classList.add("is-active");
+            connBtn.title = "Open Google Drive sync settings";
+          } else {
+            connBtn.textContent = "CONNECT GOOGLE DRIVE";
+            connBtn.classList.remove("is-active");
+            connBtn.title = "Connect Google Drive AppData sync";
+          }
+        }
+        if (syncBtn) {
+          syncBtn.hidden = !st.connected;
+          syncBtn.disabled = st.syncing;
+          syncBtn.textContent = st.syncing ? "SYNCING..." : "SYNC NOW";
+        }
+        if (autoBtn) {
+          autoBtn.hidden = !st.connected;
+          autoBtn.setAttribute("aria-checked", String(st.autoSync));
+          autoBtn.textContent = st.autoSync ? "AUTO-SYNC: ON" : "AUTO-SYNC: OFF";
+        }
+        if (state.view === "settings") {
+          renderSettingsView();
+        }
+        fitToViewport();
+      }
+
+      async function handleDriveConnectClick() {
+        if (!driveSync) return;
+        var st = driveSync.getState();
+        if (!st.enabled) return;
+        if (st.connected) {
+          showView("settings");
+          return;
+        }
+        if (!st.clientIdConfigured) {
+          showView("settings");
+          setStatus("CONFIGURE GOOGLE CLIENT ID FIRST.", true);
+          return;
+        }
+        try {
+          setStatus("AUTHORIZING GOOGLE DRIVE...", false);
+          var res = await driveSync.connect();
+          if (res && res.cancelled) {
+            setStatus("DRIVE CONNECTED — SAVE CONFLICT UNRESOLVED.", true);
+          } else {
+            setStatus("GOOGLE DRIVE CONNECTED // " + (res && res.summary ? res.summary : "READY"), false);
+          }
+        } catch (err) {
+          setStatus("DRIVE CONNECT FAILED: " + (err && err.message ? err.message : "ERROR"), true);
+        }
+      }
+
+      async function handleDriveSyncClick() {
+        if (!driveSync) return;
+        try {
+          setStatus("SYNCING SAVES WITH GOOGLE DRIVE...", false);
+          var res = await driveSync.syncNow({ reason: "manual", interactive: true });
+          if (res && res.cancelled) {
+            setStatus("SYNC PAUSED — CHOOSE A SAVE LATER OR CLICK SYNC NOW.", true);
+          } else {
+            setStatus("DRIVE " + (res && res.summary ? res.summary : "SYNCED"), false);
+          }
+        } catch (err) {
+          var msg = err && err.message ? err.message : "SYNC FAILED";
+          setStatus(msg.toUpperCase(), true);
+        }
+      }
+
+      function formatConflictTime(ms) {
+        if (!ms || !isFinite(ms)) return "UNKNOWN TIME";
+        var d = new Date(ms);
+        var abs = d.toLocaleString(undefined, {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit"
+        }).toUpperCase();
+        var diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+        var rel = "JUST NOW";
+        if (diffSec >= 86400) rel = Math.floor(diffSec / 86400) + "D AGO";
+        else if (diffSec >= 3600) rel = Math.floor(diffSec / 3600) + "H AGO";
+        else if (diffSec >= 60) rel = Math.floor(diffSec / 60) + "M AGO";
+        return abs + " (" + rel + ")";
+      }
+
+      function populateConflictSide(side, summary, metaText, isLatest, isMoreProgress, recommended) {
+        var card = document.getElementById("conflict-card-" + side);
+        var badgesEl = document.getElementById("conflict-badges-" + side);
+        var metaEl = document.getElementById("conflict-meta-" + side);
+        var statsEl = document.getElementById("conflict-stats-" + side);
+        if (!card || !badgesEl || !metaEl || !statsEl) return;
+
+        card.classList.toggle("is-recommended", Boolean(recommended));
+        badgesEl.innerHTML = "";
+        if (isLatest) {
+          var bLatest = document.createElement("span");
+          bLatest.className = "conflict-badge is-latest";
+          bLatest.textContent = "LATEST";
+          badgesEl.appendChild(bLatest);
+        }
+        if (isMoreProgress) {
+          var bProg = document.createElement("span");
+          bProg.className = "conflict-badge is-progress";
+          bProg.textContent = "MORE PROGRESS";
+          badgesEl.appendChild(bProg);
+        }
+
+        metaEl.textContent = metaText + " // " + formatConflictTime(summary.latestMs) + " // " + summary.fileCount + " FILES";
+        statsEl.innerHTML = "";
+
+        var rows = [
+          { label: "SLOT / DIFF", value: "SLOT " + (summary.slotIdx + 1) + " · " + summary.diffName },
+          { label: "CAMPAIGN", value: summary.campaignLabel },
+          {
+            label: "CLEARED / P",
+            value: summary.levelsCleared + " LEVELS · " + summary.pRanks + " P",
+            gold: summary.pRanks > 0
+          },
+          { label: "SECRETS / CHALL", value: summary.secretsFound + " · " + summary.challengesDone },
+          {
+            label: "ARMORY / STYLE",
+            value: summary.weaponsUnlocked + " UNLOCKED · " + summary.money.toLocaleString() + " P"
+          },
+          {
+            label: "CYBER GRIND",
+            value: summary.bestWave > 0 ? ("WAVE " + summary.bestWave) : "NO RUNS",
+            gold: summary.bestWave > 0
+          }
+        ];
+
+        rows.forEach(function (r) {
+          var li = document.createElement("li");
+          li.className = "conflict-stat-row";
+          var k = document.createElement("span");
+          k.className = "conflict-stat-label";
+          k.textContent = r.label;
+          var v = document.createElement("span");
+          v.className = "conflict-stat-val" + (r.gold ? " is-gold" : "");
+          v.textContent = r.value;
+          li.appendChild(k);
+          li.appendChild(v);
+          statsEl.appendChild(li);
+        });
+      }
+
+      function promptSaveConflictResolution(payload) {
+        var dlg = document.getElementById("conflict-dialog");
+        var btnLocal = document.getElementById("btn-conflict-local");
+        var btnCloud = document.getElementById("btn-conflict-cloud");
+        var btnCancel = document.getElementById("btn-conflict-cancel");
+        if (!dlg || !btnLocal || !btnCloud || !btnCancel) {
+          return Promise.resolve("cancel");
+        }
+
+        var localSummary = summarizeSaveSnapshot(payload.localFiles, payload.localLatestMs);
+        var remoteSummary = summarizeSaveSnapshot(payload.remoteFiles, payload.remoteLatestMs);
+
+        var timeDiff = (localSummary.latestMs || 0) - (remoteSummary.latestMs || 0);
+        var localIsLatest = timeDiff > 1000;
+        var cloudIsLatest = timeDiff < -1000;
+
+        var localMore = localSummary.progressScore > remoteSummary.progressScore;
+        var cloudMore = remoteSummary.progressScore > localSummary.progressScore;
+
+        var recLocal = localMore || (!cloudMore && localIsLatest);
+        var recCloud = cloudMore || (!localMore && cloudIsLatest);
+
+        populateConflictSide("local", localSummary, "THIS BROWSER", localIsLatest, localMore, recLocal);
+        populateConflictSide("cloud", remoteSummary, "GOOGLE DRIVE", cloudIsLatest, cloudMore, recCloud);
+
+        return new Promise(function (resolve) {
+          var settled = false;
+          function finish(choice) {
+            if (settled) return;
+            settled = true;
+            btnLocal.removeEventListener("click", onLocal);
+            btnCloud.removeEventListener("click", onCloud);
+            btnCancel.removeEventListener("click", onCancelClick);
+            dlg.removeEventListener("cancel", onDialogCancel);
+            if (dlg.open) {
+              dlg.close();
+            }
+            resolve(choice);
+          }
+          function onLocal() { finish("local"); }
+          function onCloud() { finish("cloud"); }
+          function onCancelClick() { finish("cancel"); }
+          function onDialogCancel(e) {
+            e.preventDefault();
+            finish("cancel");
+          }
+
+          btnLocal.addEventListener("click", onLocal);
+          btnCloud.addEventListener("click", onCloud);
+          btnCancel.addEventListener("click", onCancelClick);
+          dlg.addEventListener("cancel", onDialogCancel);
+
+          if (typeof dlg.showModal === "function") {
+            dlg.showModal();
+            if (recCloud) btnCloud.focus();
+            else btnLocal.focus();
+          } else {
+            finish("cancel");
+          }
+        });
+      }
+
+      document.getElementById("btn-cloud-connect").addEventListener("click", handleDriveConnectClick);
+      document.getElementById("btn-cloud-sync").addEventListener("click", handleDriveSyncClick);
+      document.getElementById("btn-cloud-autosync").addEventListener("click", function () {
+        if (!driveSync) return;
+        var next = !driveSync.getState().autoSync;
+        driveSync.setAutoSync(next);
+        if (next) driveSync.scheduleAutoSync(200);
+        setStatus("GOOGLE DRIVE AUTO-SYNC " + (next ? "ENABLED." : "DISABLED."), false);
+      });
+
+      function collectParentDirs(fullPath) {
+        var dirs = [SHARED_PREFIX, PREFS_DIR, SAVES_DIR];
+        if (!fullPath || fullPath.indexOf(SHARED_PREFIX + "/") !== 0) return dirs;
+        var parts = fullPath.slice(SHARED_PREFIX.length + 1).split("/");
+        var acc = SHARED_PREFIX;
+        for (var i = 0; i < parts.length - 1; i += 1) {
+          acc += "/" + parts[i];
+          dirs.push(acc);
+        }
+        return dirs;
+      }
+
+      if (window.UltrakillDriveSync) {
+        driveSync = window.UltrakillDriveSync.createController({
+          sharedPrefix: SHARED_PREFIX,
+          readSharedEntries: readAllSharedEntries,
+          resolveConflict: promptSaveConflictResolution,
+          deleteLocalPaths: function (paths) {
+            if (!paths || paths.length === 0) return Promise.resolve();
+            return withIdbfs("readwrite", function (store) {
+              paths.forEach(function (p) {
+                store.delete(p);
+              });
+            });
+          },
+          applyRemoteWrites: function (writes) {
+            return withIdbfs("readwrite", function (store) {
+              var seenDirs = {};
+              var dirs = [];
+              writes.forEach(function (w) {
+                collectParentDirs(w.path).forEach(function (d) {
+                  if (!seenDirs[d]) {
+                    seenDirs[d] = true;
+                    dirs.push(d);
+                  }
+                });
+              });
+              ensureDirEntries(store, dirs);
+              writes.forEach(function (w) {
+                store.put({
+                  timestamp: w.timestamp || new Date(),
+                  mode: w.mode || 33206,
+                  contents: w.contents
+                }, w.path);
+              });
+            });
+          },
+          onDataUpdated: reloadFromIdbfs,
+          onStateChange: function (cloudState, evType, detail) {
+            renderCloudDock();
+            if (evType === "sync_conflict_loading") {
+              setStatus("SAVE CONFLICT DETECTED — LOADING CLOUD SAVE STATS...", true);
+            } else if (evType === "sync_conflict_cancelled") {
+              setStatus("SAVE CONFLICT UNRESOLVED — CLICK SYNC NOW TO CHOOSE.", true);
+            } else if (evType === "sync_done" && detail && detail.downloaded > 0) {
+              setStatus("PULLED " + detail.downloaded + " NEWER SAVE FILE(S) FROM GOOGLE DRIVE.", false);
+            } else if (evType === "sync_done" && detail && detail.resolution === "local") {
+              setStatus("KEPT LOCAL SAVE AND UPDATED GOOGLE DRIVE.", false);
+            } else if (evType === "sync_error" && detail && detail.error && detail.error.needsReconnect) {
+              setStatus(detail.error.message.toUpperCase(), true);
+            }
+          }
+        });
+      }
+
+      reloadFromIdbfs().then(function () {
+        if (driveSync) return driveSync.init();
+      });
+      checkChapterBuilds();
+      refreshOfflineCacheCount();
+    })();
+  </script>
+</body>
+</html>

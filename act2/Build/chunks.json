@@ -1,0 +1,47 @@
+{
+  "format": "ukpack-v1",
+  "chunkBytes": 25690112,
+  "compression": "gzip",
+  "streamingAssetsUrl": "../assets",
+  "runtime": {
+    "hash": "5341e7b5c207ee68",
+    "rawSize": 62261641,
+    "compressedSize": 17119406,
+    "compression": "gzip",
+    "parts": [
+      "../assets/runtime-5341e7b5c207ee68.pak.gz"
+    ],
+    "entries": [
+      {
+        "kind": "framework",
+        "name": "framework.js",
+        "size": 486598,
+        "mime": "application/javascript"
+      },
+      {
+        "kind": "wasm",
+        "name": "runtime.wasm",
+        "size": 61775043,
+        "mime": "application/wasm"
+      }
+    ]
+  },
+  "data": {
+    "file": "act2.data",
+    "size": 305103357,
+    "compressedSize": 228290850,
+    "hash": "074c3db5fb9af9714770401b",
+    "compression": "gzip",
+    "parts": [
+      "act2.data.gz.part0",
+      "act2.data.gz.part1",
+      "act2.data.gz.part2",
+      "act2.data.gz.part3",
+      "act2.data.gz.part4",
+      "act2.data.gz.part5",
+      "act2.data.gz.part6",
+      "act2.data.gz.part7",
+      "act2.data.gz.part8"
+    ]
+  }
+}

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Terms of Service — Ultrakill Web Port</title>
+  <style>
+    @font-face {
+      font-family: "VCR OSD Mono";
+      src: url("./assets/VCR_OSD_MONO.ttf") format("truetype");
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.025) 0px,
+          rgba(255, 255, 255, 0.025) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        #000000;
+      color: #ffffff;
+      font-family: "VCR OSD Mono", "Consolas", "Lucida Console", monospace;
+      line-height: 1.55;
+      -webkit-font-smoothing: none;
+    }
+
+    .doc-wrap {
+      max-width: 72ch;
+      margin: 0 auto;
+      padding: 36px 20px 56px;
+    }
+
+    .doc-panel {
+      background: #070405;
+      border: 2px solid #ffffff;
+      padding: 24px;
+    }
+
+    .doc-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 2px solid #ffffff;
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .doc-meta {
+      margin: 4px 0 0;
+      font-size: 0.78rem;
+      color: #b8b8b8;
+    }
+
+    h2 {
+      margin: 22px 0 8px;
+      font-size: 1rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #ffaf00;
+    }
+
+    p, li {
+      font-size: 0.86rem;
+      color: #e6e6e6;
+      margin: 0 0 10px;
+    }
+
+    ul {
+      margin: 0 0 12px;
+      padding-left: 20px;
+    }
+
+    a {
+      color: #ffffff;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid #3d3d3d;
+    }
+
+    .uk-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 12px;
+      border: 1px solid #8a8a8a;
+      background: #000000;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .uk-btn:hover {
+      border-color: #ffffff;
+      background: #1a1a1a;
+    }
+  </style>
+</head>
+<body>
+  <main class="doc-wrap">
+    <article class="doc-panel">
+      <header class="doc-head">
+        <div>
+          <h1>Terms of Service</h1>
+          <p class="doc-meta">Ultrakill Web Port (<a href="https://hypamurhda.pages.dev">https://hypamurhda.pages.dev</a>) · Effective November 21, 2026</p>
+        </div>
+        <a class="uk-btn" href="/">Back to Launcher</a>
+      </header>
+
+      <p>
+        By accessing or using <strong>Ultrakill Web Port</strong> at
+        <a href="https://hypamurhda.pages.dev">https://hypamurhda.pages.dev</a>, you agree to these Terms of Service.
+      </p>
+
+      <h2>1. Service Overview</h2>
+      <p>
+        Ultrakill Web Port provides a browser-based WebGL launcher and optional Google Drive AppData save synchronization at no cost. Optional cloud sync relies on your own Google account under our
+        <a href="/privacy-policy">Privacy Policy</a>.
+      </p>
+
+      <h2>2. Intellectual Property</h2>
+      <p>
+        ULTRAKILL and its original game assets are the intellectual property of Arsi "Hakita" Patala and New Blood Interactive. Ultrakill Web Port is an independent compatibility/web port intended for personal use.
+      </p>
+
+      <h2>3. Save Files &amp; Availability</h2>
+      <ul>
+        <li>You retain full ownership of your local and Google Drive AppData save files.</li>
+        <li>Browser storage can be cleared by browser policies or extensions; you are encouraged to keep occasional backups with the <strong>Export</strong> button.</li>
+        <li>Access, cloud sync, or hosting availability may change or be discontinued at any time without notice.</li>
+      </ul>
+
+      <h2>4. Acceptable Use</h2>
+      <p>
+        You agree not to abuse the <code>/api/auth</code> token endpoint, interfere with site infrastructure, or attempt unauthorized access to other users' requests.
+      </p>
+
+      <h2>5. Disclaimer &amp; Limitation of Liability</h2>
+      <p>
+        Ultrakill Web Port is provided "AS IS" and "AS AVAILABLE", without warranties of any kind, express or implied, including fitness for a particular purpose, non-infringement, or uninterrupted availability. To the fullest extent permitted by law, the maintainer is not liable for any lost save data, downtime, or damages arising from use of this site.
+      </p>
+
+      <h2>6. Changes &amp; Contact</h2>
+      <p>
+        These terms may be updated as the project evolves. Continued use after updates constitutes acceptance. For questions, open an issue at
+        <a href="https://github.com/NarmakTwo/ultrakill-web" rel="noopener noreferrer" target="_blank">github.com/NarmakTwo/ultrakill-web</a>.
+      </p>
+
+      <nav class="nav-links" aria-label="Legal navigation">
+        <a class="uk-btn" href="/">Ultrakill Web Port</a>
+        <a class="uk-btn" href="/privacy-policy">Privacy Policy</a>
+      </nav>
+    </article>
+  </main>
+</body>
+</html>

@@ -1,0 +1,44 @@
+{
+  "format": "ukpack-v1",
+  "chunkBytes": 25690112,
+  "compression": "gzip",
+  "streamingAssetsUrl": "../assets",
+  "runtime": {
+    "hash": "fe6f01ecd6612c6c",
+    "rawSize": 62261522,
+    "compressedSize": 17118411,
+    "compression": "gzip",
+    "parts": [
+      "../assets/runtime-fe6f01ecd6612c6c.pak.gz"
+    ],
+    "entries": [
+      {
+        "kind": "framework",
+        "name": "framework.js",
+        "size": 486598,
+        "mime": "application/javascript"
+      },
+      {
+        "kind": "wasm",
+        "name": "runtime.wasm",
+        "size": 61774924,
+        "mime": "application/wasm"
+      }
+    ]
+  },
+  "data": {
+    "file": "prelude.data",
+    "size": 178361187,
+    "compressedSize": 138069385,
+    "hash": "1dbf3a14b2264797a4283228",
+    "compression": "gzip",
+    "parts": [
+      "prelude.data.gz.part0",
+      "prelude.data.gz.part1",
+      "prelude.data.gz.part2",
+      "prelude.data.gz.part3",
+      "prelude.data.gz.part4",
+      "prelude.data.gz.part5"
+    ]
+  }
+}

@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head><script src="../jsd-bridge.js"></script>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes">
+  <title>ULTRAKILL | ULTRAKILL</title>
+  <style>
+    @font-face {
+      font-family: "VCR OSD Mono";
+      src: url("../assets/VCR_OSD_MONO.ttf") format("truetype");
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --uk-bg: #000000;
+      --uk-panel: #000000;
+      --uk-border: #ffffff;
+      --uk-red: #d9141e;
+      --uk-red-bright: #ff2e38;
+      --uk-red-dim: #2b0909;
+      --uk-text: #ffffff;
+      --uk-muted: #a6a6a6;
+      --unity-bg: #231F20;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--uk-bg);
+      color: var(--uk-text);
+      font-family: "VCR OSD Mono", "Consolas", "Lucida Console", monospace;
+      font-smooth: never;
+      -webkit-font-smoothing: none;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeSpeed;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #unity-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #000000;
+    }
+
+    #unity-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+      background: #000000;
+      cursor: crosshair;
+    }
+
+    #uk-loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.025) 0px,
+          rgba(255, 255, 255, 0.025) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        #000000;
+      transition: opacity 0.2s linear;
+    }
+
+    #uk-loading-overlay.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .uk-terminal {
+      width: min(540px, 92vw);
+      background: var(--uk-panel);
+      border: 2px solid var(--uk-border);
+      padding: 24px;
+    }
+
+    .uk-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 2px solid var(--uk-border);
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+    }
+
+    .uk-title {
+      margin: 0;
+      font-size: clamp(22px, 4vw, 28px);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--uk-text);
+    }
+
+    .uk-version {
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: var(--uk-muted);
+      text-transform: uppercase;
+    }
+
+    .uk-status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    #uk-status-text {
+      color: var(--uk-text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #uk-progress-pct {
+      color: var(--uk-text);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .uk-progress-track {
+      width: 100%;
+      height: 18px;
+      background: #000000;
+      border: 2px solid var(--uk-border);
+      padding: 2px;
+      overflow: hidden;
+    }
+
+    #uk-progress-fill {
+      width: 0%;
+      height: 100%;
+      background: #ffffff;
+      transition: width 0.1s linear;
+    }
+
+    .uk-subnote {
+      margin-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--uk-muted);
+      letter-spacing: 0.06em;
+    }
+
+    #uk-error-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: #000000;
+    }
+
+    #uk-error-overlay.is-visible {
+      display: flex;
+    }
+
+    .uk-error-box {
+      width: min(640px, 94vw);
+      background: #000000;
+      border: 2px solid var(--uk-red);
+      padding: 24px;
+    }
+
+    .uk-error-title {
+      margin: 0 0 10px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--uk-red-bright);
+    }
+
+    #uk-error-message {
+      margin: 0 0 16px;
+      padding: 12px;
+      background: #0a0a0a;
+      border: 1px solid #4d4d4d;
+      color: #ffffff;
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 240px;
+      overflow-y: auto;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .uk-error-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .uk-btn {
+      appearance: none;
+      border: 1px solid var(--uk-border);
+      background: #000000;
+      color: var(--uk-text);
+      font: inherit;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+
+    .uk-btn:hover {
+      background: #ffffff;
+      color: #000000;
+    }
+
+    #uk-warning-banner {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      width: min(680px, 92vw);
+      pointer-events: none;
+    }
+
+    .uk-warning-item {
+      padding: 8px 12px;
+      background: rgba(24, 14, 6, 0.94);
+      border: 1px solid #d98214;
+      color: #ffe2b3;
+      font-size: 12px;
+      line-height: 1.4;
+      pointer-events: auto;
+    }
+  </style>
+</head>
+<body>
+  <div id="unity-container">
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+  </div>
+
+  <div id="uk-loading-overlay" role="status" aria-live="polite">
+    <div class="uk-terminal">
+      <div class="uk-header">
+        <h1 class="uk-title">ULTRAKILL</h1>
+        <span class="uk-version">WEBGL // v4.1</span>
+      </div>
+      <div class="uk-status-row">
+        <span id="uk-status-text">INITIALIZING MANKIND TERMINAL...</span>
+        <span id="uk-progress-pct">0%</span>
+      </div>
+      <div class="uk-progress-track">
+        <div id="uk-progress-fill"></div>
+      </div>
+      <div class="uk-subnote">
+        <span>Hakita</span>
+        <a href="../" style="color: var(--uk-muted); text-decoration: none; border-bottom: 1px solid var(--uk-border);">CHAPTER SELECT</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="uk-warning-banner"></div>
+
+  <div id="uk-error-overlay" role="alert">
+    <div class="uk-error-box">
+      <h2 class="uk-error-title">FATAL RUNTIME / WEBGL2 ERROR</h2>
+      <pre id="uk-error-message"></pre>
+      <div class="uk-error-actions">
+        <a class="uk-btn" href="../" style="text-decoration:none;display:inline-flex;align-items:center;">CHAPTER SELECT</a>
+        <button type="button" class="uk-btn" id="uk-error-dismiss">DISMISS</button>
+        <button type="button" class="uk-btn" id="uk-error-reload">RELOAD</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="Build/act2.loader.js"></script>
+  <script>
+    (function () {
+      var canvas = document.querySelector("#unity-canvas");
+      var loadingOverlay = document.querySelector("#uk-loading-overlay");
+      var statusText = document.querySelector("#uk-status-text");
+      var progressPct = document.querySelector("#uk-progress-pct");
+      var progressFill = document.querySelector("#uk-progress-fill");
+      var warningBanner = document.querySelector("#uk-warning-banner");
+      var errorOverlay = document.querySelector("#uk-error-overlay");
+      var errorMessage = document.querySelector("#uk-error-message");
+      var errorDismissBtn = document.querySelector("#uk-error-dismiss");
+      var errorReloadBtn = document.querySelector("#uk-error-reload");
+
+      window.unityInstance = null;
+      window.__ultrakillWebStatus = {
+        ready: false,
+        progress: 0,
+        webglContextLost: false,
+        fullscreen: false,
+        pointerLocked: false,
+        keyboardLocked: false,
+        keyCapture: false,
+        opfsCache: { data: "none", wasm: "none" },
+        errors: []
+      };
+      (function setupParityApi() {
+        var waiters = [];
+        window.__ultrakillParityOnResult = function (json) {
+          var parsed = null;
+          try { parsed = JSON.parse(json); } catch (_) { parsed = { ok: false, error: json }; }
+          var next = waiters.shift();
+          if (next) next(parsed);
+        };
+        window.__ultrakillParityExec = function (reqObj) {
+          return new Promise(function (resolve, reject) {
+            if (!window.unityInstance) {
+              reject(new Error("Unity instance not ready"));
+              return;
+            }
+            waiters.push(resolve);
+            window.unityInstance.SendMessage("__ParityBridge", "ExecuteJson", JSON.stringify(reqObj || { action: "state" }));
+          });
+        };
+      })();
+
+      var container = document.querySelector("#unity-container");
+      var hasUserInteracted = false;
+      var allowPageNavigation = false;
+      var lastGestureWasNonEsc = false;
+      var captureEngaged = false;
+      var fullscreenRequestPending = false;
+
+      function loadWebSettings() {
+        var defaults = {
+          autoFullscreen: true,
+          lockPointerOnInput: true,
+          ctrlWSafeCapture: true,
+          beforeunloadGuard: true
+        };
+        try {
+          var raw = localStorage.getItem("ultrakill.web.settings.v1");
+          if (!raw) return defaults;
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            if (typeof parsed.autoFullscreen === "boolean") defaults.autoFullscreen = parsed.autoFullscreen;
+            if (typeof parsed.lockPointerOnInput === "boolean") defaults.lockPointerOnInput = parsed.lockPointerOnInput;
+            if (typeof parsed.ctrlWSafeCapture === "boolean") defaults.ctrlWSafeCapture = parsed.ctrlWSafeCapture;
+            if (typeof parsed.beforeunloadGuard === "boolean") defaults.beforeunloadGuard = parsed.beforeunloadGuard;
+          }
+        } catch (_) {}
+        return defaults;
+      }
+      var webSettings = loadWebSettings();
+
+      function showFatalError(msg) {
+        var text = typeof msg === "string" ? msg : (msg && msg.message) ? msg.message : String(msg || "Unknown error");
+        window.__ultrakillWebStatus.errors.push(text);
+        statusText.textContent = "BOOT SEQUENCE ABORTED";
+        errorMessage.textContent = text;
+        errorOverlay.classList.add("is-visible");
+      }
+
+      function unityShowBanner(msg, type) {
+        if (type === "error") {
+          showFatalError(msg);
+          return;
+        }
+        var item = document.createElement("div");
+        item.className = "uk-warning-item";
+        item.textContent = msg;
+        warningBanner.appendChild(item);
+        warningBanner.style.display = "flex";
+        setTimeout(function () {
+          if (item.parentNode === warningBanner) {
+            warningBanner.removeChild(item);
+          }
+          if (!warningBanner.children.length) {
+            warningBanner.style.display = "none";
+          }
+        }, 6000);
+      }
+
+      errorDismissBtn.addEventListener("click", function () {
+        errorOverlay.classList.remove("is-visible");
+      });
+      errorReloadBtn.addEventListener("click", function () {
+        allowPageNavigation = true;
+        window.location.reload();
+      });
+
+      document.querySelectorAll('a[href]').forEach(function (link) {
+        link.addEventListener("click", function () {
+          allowPageNavigation = true;
+        });
+      });
+
+      window.__ultrakillPrepareNavigation = function () {
+        allowPageNavigation = true;
+        exitPointerLockSafe();
+        if (navigator.keyboard && typeof navigator.keyboard.unlock === "function") {
+          try { navigator.keyboard.unlock(); } catch (_) {}
+        }
+        try {
+          if (getFullscreenElement()) {
+            sessionStorage.setItem("ultrakill_resume_fullscreen", "1");
+          }
+        } catch (_) {}
+      };
+
+      function setProgress(progress, customLabel) {
+        var clamped = Math.max(0, Math.min(1, Number(progress) || 0));
+        var pct = Math.round(clamped * 100);
+        window.__ultrakillWebStatus.progress = clamped;
+        progressFill.style.width = pct + "%";
+        progressPct.textContent = pct + "%";
+        if (customLabel) {
+          statusText.textContent = customLabel;
+        } else if (clamped < 0.9) {
+          statusText.textContent = "STREAMING DATA & WASM PAYLOAD...";
+        } else if (clamped < 1) {
+          statusText.textContent = "COMPILING WASM & INITIALIZING ENGINE...";
+        } else {
+          statusText.textContent = "BLOOD IS FUEL // READY";
+        }
+      }
+
+      function checkBrowserCapabilities() {
+        if (typeof WebAssembly !== "object" || typeof WebAssembly.compile !== "function") {
+          return "WebAssembly is not supported in this browser.";
+        }
+        var probe = document.createElement("canvas");
+        var gl2 = probe.getContext("webgl2");
+        if (!gl2) {
+          var gl1 = probe.getContext("webgl") || probe.getContext("experimental-webgl");
+          if (!gl1) {
+            return "WebGL2 / WebGL is disabled or unavailable on this device.";
+          }
+          unityShowBanner("WebGL2 unavailable; falling back to WebGL1 (rendering issues may occur).", "warning");
+        }
+        return null;
+      }
+
+      function isOverlayActive() {
+        return !window.__ultrakillWebStatus.ready || errorOverlay.classList.contains("is-visible");
+      }
+
+      function getFullscreenElement() {
+        return document.fullscreenElement ||
+          document.webkitFullscreenElement ||
+          document.mozFullScreenElement ||
+          document.msFullscreenElement ||
+          null;
+      }
+
+      function getPointerLockElement() {
+        return document.pointerLockElement ||
+          document.mozPointerLockElement ||
+          document.webkitPointerLockElement ||
+          null;
+      }
+
+      function syncCaptureStatus() {
+        window.__ultrakillWebStatus.fullscreen = Boolean(getFullscreenElement());
+        window.__ultrakillWebStatus.pointerLocked = getPointerLockElement() === canvas;
+        window.__ultrakillWebStatus.keyCapture = Boolean(captureEngaged);
+      }
+
+      // Lock gameplay + Ctrl+W/R/etc. keys without trapping Tab/Alt/Meta (Alt+Tab, Ctrl+Tab, Ctrl+Shift+Tab).
+      var GAME_LOCKED_KEYS = [
+        "Escape",
+        "KeyW", "KeyA", "KeyS", "KeyD",
+        "KeyQ", "KeyE", "KeyR", "KeyF", "KeyG", "KeyT", "KeyN", "KeyC", "KeyV",
+        "Space", "ShiftLeft", "ShiftRight", "ControlLeft", "ControlRight",
+        "Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6",
+        "Backquote"
+      ];
+
+      function lockKeyboardSafe() {
+        if (!webSettings.ctrlWSafeCapture || !navigator.keyboard || typeof navigator.keyboard.lock !== "function") {
+          return;
+        }
+        try {
+          var lockPromise = navigator.keyboard.lock(GAME_LOCKED_KEYS);
+          if (lockPromise && typeof lockPromise.then === "function") {
+            lockPromise.then(function () {
+              window.__ultrakillWebStatus.keyboardLocked = true;
+            }).catch(function () {
+              window.__ultrakillWebStatus.keyboardLocked = false;
+            });
+          } else {
+            window.__ultrakillWebStatus.keyboardLocked = true;
+          }
+        } catch (_) {
+          window.__ultrakillWebStatus.keyboardLocked = false;
+        }
+      }
+
+      function unlockKeyboardSafe() {
+        window.__ultrakillWebStatus.keyboardLocked = false;
+        if (navigator.keyboard && typeof navigator.keyboard.unlock === "function") {
+          try {
+            navigator.keyboard.unlock();
+          } catch (_) {}
+        }
+      }
+
+      function isGameplayCursorHidden() {
+        return canvas.style.cursor === "none";
+      }
+
+      function requestPointerLockSafe() {
+        if (!window.unityInstance || !isGameplayCursorHidden() || getPointerLockElement() === canvas) {
+          return;
+        }
+        var reqLock = canvas.requestPointerLock || canvas.mozRequestPointerLock || canvas.webkitRequestPointerLock;
+        if (typeof reqLock !== "function") {
+          return;
+        }
+        try {
+          var lockResult = reqLock.call(canvas);
+          if (lockResult && typeof lockResult.catch === "function") {
+            lockResult.catch(function () {});
+          }
+        } catch (_) {}
+      }
+
+      function exitPointerLockSafe() {
+        if (getPointerLockElement() !== canvas) {
+          return;
+        }
+        var exitLock = document.exitPointerLock || document.mozExitPointerLock || document.webkitExitPointerLock;
+        if (typeof exitLock === "function") {
+          try {
+            exitLock.call(document);
+          } catch (_) {}
+        }
+      }
+
+      function syncCanvasBackingSize(dispatchResizeIfChanged) {
+        if (!window.unityInstance || !canvas) {
+          return false;
+        }
+        if (canvas.style.width && canvas.style.width !== "100%") {
+          canvas.style.removeProperty("width");
+        }
+        if (canvas.style.height && canvas.style.height !== "100%") {
+          canvas.style.removeProperty("height");
+        }
+        var rect = canvas.getBoundingClientRect();
+        if (!rect || rect.width <= 0 || rect.height <= 0) {
+          return false;
+        }
+        var dpr = window.devicePixelRatio || 1;
+        var targetW = Math.max(1, Math.round(rect.width * dpr));
+        var targetH = Math.max(1, Math.round(rect.height * dpr));
+        if (Math.abs(canvas.width - targetW) > 1 || Math.abs(canvas.height - targetH) > 1) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+          if (dispatchResizeIfChanged) {
+            try { window.dispatchEvent(new Event("resize")); } catch (_) {}
+          }
+          return true;
+        }
+        return false;
+      }
+
+      var canvasSyncRafId = 0;
+      var cursorSyncTimerId = 0;
+      function scheduleCanvasSyncBurst(durationMs) {
+        if (canvasSyncRafId) {
+          cancelAnimationFrame(canvasSyncRafId);
+          canvasSyncRafId = 0;
+        }
+        var deadline = performance.now() + (durationMs || 600);
+        if (typeof queueMicrotask === "function") {
+          queueMicrotask(function () { syncCanvasBackingSize(true); });
+        } else {
+          Promise.resolve().then(function () { syncCanvasBackingSize(true); });
+        }
+        function step() {
+          syncCanvasBackingSize(true);
+          if (performance.now() < deadline) {
+            canvasSyncRafId = requestAnimationFrame(step);
+          } else {
+            canvasSyncRafId = 0;
+          }
+        }
+        canvasSyncRafId = requestAnimationFrame(step);
+      }
+
+      function releaseCaptureOnEscape() {
+        lastGestureWasNonEsc = false;
+        captureEngaged = false;
+        if (cursorSyncTimerId) {
+          clearTimeout(cursorSyncTimerId);
+          cursorSyncTimerId = 0;
+        }
+        exitPointerLockSafe();
+        unlockKeyboardSafe();
+        syncCaptureStatus();
+      }
+
+      function requestFullscreenSafe() {
+        if (getFullscreenElement() || fullscreenRequestPending) {
+          return;
+        }
+        var target = document.documentElement || container || canvas;
+        var reqFs = target.requestFullscreen ||
+          target.webkitRequestFullscreen ||
+          target.mozRequestFullScreen ||
+          target.msRequestFullscreen;
+        if (typeof reqFs !== "function") {
+          return;
+        }
+        fullscreenRequestPending = true;
+        var clearPending = function () { fullscreenRequestPending = false; };
+        var fallbackTimer = setTimeout(clearPending, 1000);
+        function finishSuccess() {
+          clearTimeout(fallbackTimer);
+          clearPending();
+          syncCaptureStatus();
+          scheduleCanvasSyncBurst(600);
+          if (captureEngaged) {
+            lockKeyboardSafe();
+            if (lastGestureWasNonEsc && webSettings.lockPointerOnInput && !isOverlayActive()) {
+              requestPointerLockSafe();
+            }
+          }
+        }
+        function finishFailure() {
+          clearTimeout(fallbackTimer);
+          clearPending();
+          syncCaptureStatus();
+          if (captureEngaged && lastGestureWasNonEsc && webSettings.lockPointerOnInput && !isOverlayActive()) {
+            requestPointerLockSafe();
+          }
+        }
+        function handleFsPromise(fsResult) {
+          if (fsResult && typeof fsResult.then === "function") {
+            fsResult.then(finishSuccess).catch(finishFailure);
+          } else {
+            clearTimeout(fallbackTimer);
+            clearPending();
+            scheduleCanvasSyncBurst(600);
+          }
+        }
+        try {
+          var fsResult = target.requestFullscreen
+            ? target.requestFullscreen({ navigationUI: "hide" })
+            : reqFs.call(target);
+          handleFsPromise(fsResult);
+        } catch (_) {
+          try {
+            handleFsPromise(reqFs.call(target));
+          } catch (_) {
+            finishFailure();
+          }
+        }
+      }
+
+      function focusAndLockCanvas(requestLock, requestFs) {
+        try {
+          canvas.focus({ preventScroll: true });
+        } catch (_) {
+          try { canvas.focus(); } catch (_) {}
+        }
+        if (captureEngaged && getFullscreenElement() && !window.__ultrakillWebStatus.keyboardLocked) {
+          lockKeyboardSafe();
+        }
+        if (requestFs && webSettings.autoFullscreen && !isOverlayActive() && !getFullscreenElement()) {
+          requestFullscreenSafe();
+        }
+        if (requestLock && webSettings.lockPointerOnInput && !isOverlayActive() && !fullscreenRequestPending) {
+          requestPointerLockSafe();
+        }
+        syncCaptureStatus();
+      }
+
+      window.__ultrakillFocusCanvas = focusAndLockCanvas;
+
+      function isInteractiveShellTarget(target) {
+        if (!target || typeof target.closest !== "function") {
+          return false;
+        }
+        return Boolean(target.closest("#uk-loading-overlay, #uk-error-overlay, #uk-warning-banner, a, button, input, textarea, select"));
+      }
+
+      function clearResumeBanner() {
+        warningBanner.querySelectorAll('[data-uk-resume-banner="1"]').forEach(function (el) {
+          if (el.parentNode === warningBanner) warningBanner.removeChild(el);
+        });
+        if (!warningBanner.children.length) {
+          warningBanner.style.display = "none";
+        }
+      }
+
+      function engageFromUserGesture(event, shouldFullscreen) {
+        if (isOverlayActive() || isInteractiveShellTarget(event.target)) {
+          return;
+        }
+        hasUserInteracted = true;
+        lastGestureWasNonEsc = true;
+        captureEngaged = true;
+        clearResumeBanner();
+        focusAndLockCanvas(true, shouldFullscreen);
+      }
+
+      function isSystemSwitchShortcut(event) {
+        var isTab = event.key === "Tab" || event.code === "Tab" || event.keyCode === 9;
+        if (isTab && (event.altKey || event.ctrlKey || event.metaKey)) {
+          return true;
+        }
+        return false;
+      }
+
+      function isModifierOnlyAltOrMeta(event) {
+        var key = event.key;
+        var code = event.code;
+        return key === "Alt" || key === "Meta" || key === "OS" ||
+          code === "AltLeft" || code === "AltRight" || code === "MetaLeft" || code === "MetaRight";
+      }
+
+      function isBrowserOrSystemShortcut(event) {
+        if (isSystemSwitchShortcut(event) || isModifierOnlyAltOrMeta(event)) {
+          return true;
+        }
+        if (event.ctrlKey || event.metaKey || event.altKey) {
+          return true;
+        }
+        var key = event.key;
+        var code = event.code;
+        if (key === "Tab" || code === "Tab" || event.keyCode === 9 || key === "ContextMenu") {
+          return true;
+        }
+        return /^F([1-9]|1[0-2])$/.test(key || "");
+      }
+
+      function shouldPreventBrowserKeyDefault(event) {
+        if (isSystemSwitchShortcut(event) || isModifierOnlyAltOrMeta(event)) {
+          return false;
+        }
+        if (event.ctrlKey || event.metaKey || event.altKey) {
+          return true;
+        }
+        var key = event.key;
+        var code = event.code;
+        if (
+          key === "Tab" ||
+          key === " " ||
+          key === "Spacebar" ||
+          key === "Backspace" ||
+          key === "ContextMenu" ||
+          key === "ArrowUp" ||
+          key === "ArrowDown" ||
+          key === "ArrowLeft" ||
+          key === "ArrowRight" ||
+          key === "PageUp" ||
+          key === "PageDown" ||
+          key === "Home" ||
+          key === "End" ||
+          code === "Space"
+        ) {
+          return true;
+        }
+        return /^F([1-9]|1[0-2])$/.test(key || "");
+      }
+
+      canvas.addEventListener("pointerdown", function (event) {
+        // When clicking a visible UI button (e.g. Resume), reinstate capture without resizing fullscreen until click finishes.
+        engageFromUserGesture(event, isGameplayCursorHidden());
+      });
+
+      canvas.addEventListener("pointerup", function (event) {
+        engageFromUserGesture(event, isGameplayCursorHidden());
+      });
+
+      canvas.addEventListener("click", function (event) {
+        engageFromUserGesture(event, true);
+      });
+
+      canvas.addEventListener("contextmenu", function (event) {
+        event.preventDefault();
+      });
+
+      function forwardOrBypassSystemSwitch(event) {
+        if (isSystemSwitchShortcut(event) || (!captureEngaged && isBrowserOrSystemShortcut(event))) {
+          // Block Unity's own capture/bubble key listener from calling preventDefault() on system switches or when Escape revoked capture.
+          event.stopImmediatePropagation();
+          return true;
+        }
+        return false;
+      }
+
+      window.addEventListener("keypress", forwardOrBypassSystemSwitch, true);
+      window.addEventListener("keyup", forwardOrBypassSystemSwitch, true);
+
+      window.addEventListener("keydown", function (event) {
+        if (forwardOrBypassSystemSwitch(event)) {
+          return;
+        }
+        if (isModifierOnlyAltOrMeta(event)) {
+          return;
+        }
+        if (isOverlayActive() || isInteractiveShellTarget(event.target)) {
+          return;
+        }
+        var isEscape = event.key === "Escape" || event.code === "Escape" || event.keyCode === 27;
+        if (isEscape) {
+          if (!event.repeat) {
+            releaseCaptureOnEscape();
+          }
+          return;
+        }
+
+        hasUserInteracted = true;
+        if (captureEngaged && webSettings.ctrlWSafeCapture && shouldPreventBrowserKeyDefault(event)) {
+          event.preventDefault();
+        }
+      }, true);
+
+      function handleFullscreenChange() {
+        syncCaptureStatus();
+        scheduleCanvasSyncBurst(600);
+        if (getFullscreenElement()) {
+          if (captureEngaged) {
+            lockKeyboardSafe();
+            if (lastGestureWasNonEsc && webSettings.lockPointerOnInput && !isOverlayActive()) {
+              requestPointerLockSafe();
+            }
+          }
+        } else {
+          unlockKeyboardSafe();
+          captureEngaged = false;
+          lastGestureWasNonEsc = false;
+          syncCaptureStatus();
+        }
+      }
+
+      function handlePointerLockChange() {
+        syncCaptureStatus();
+        if (getPointerLockElement() !== canvas && isGameplayCursorHidden() && !getFullscreenElement()) {
+          captureEngaged = false;
+          lastGestureWasNonEsc = false;
+          unlockKeyboardSafe();
+          syncCaptureStatus();
+        }
+      }
+
+      document.addEventListener("fullscreenchange", handleFullscreenChange);
+      document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
+      document.addEventListener("mozfullscreenchange", handleFullscreenChange);
+      document.addEventListener("MSFullscreenChange", handleFullscreenChange);
+
+      document.addEventListener("pointerlockchange", handlePointerLockChange);
+      document.addEventListener("mozpointerlockchange", handlePointerLockChange);
+      document.addEventListener("webkitpointerlockchange", handlePointerLockChange);
+
+      window.addEventListener("resize", function () {
+        scheduleCanvasSyncBurst(250);
+      });
+
+      if (typeof ResizeObserver === "function") {
+        var canvasResizeObserver = new ResizeObserver(function () {
+          syncCanvasBackingSize(false);
+        });
+        canvasResizeObserver.observe(canvas);
+        if (container) {
+          canvasResizeObserver.observe(container);
+        }
+      }
+
+      if (typeof MutationObserver === "function") {
+        var lastObservedCursor = canvas.style.cursor || "";
+        var cursorObserver = new MutationObserver(function () {
+          var cur = canvas.style.cursor || "";
+          if (cur === lastObservedCursor) {
+            return;
+          }
+          lastObservedCursor = cur;
+          if (cursorSyncTimerId) {
+            clearTimeout(cursorSyncTimerId);
+            cursorSyncTimerId = 0;
+          }
+          if (cur === "none") {
+            if (lastGestureWasNonEsc && webSettings.lockPointerOnInput && !isOverlayActive()) {
+              if (getFullscreenElement() || !webSettings.autoFullscreen) {
+                if (!fullscreenRequestPending) {
+                  requestPointerLockSafe();
+                }
+              } else {
+                // Let pending click handler request fullscreen first before engaging pointer lock.
+                cursorSyncTimerId = setTimeout(function () {
+                  cursorSyncTimerId = 0;
+                  if (isGameplayCursorHidden() && lastGestureWasNonEsc && webSettings.lockPointerOnInput && !isOverlayActive() && !fullscreenRequestPending) {
+                    requestPointerLockSafe();
+                  }
+                }, 0);
+              }
+            }
+          } else if (cur) {
+            exitPointerLockSafe();
+          }
+        });
+        cursorObserver.observe(canvas, { attributes: true, attributeFilter: ["style"] });
+      }
+
+      window.addEventListener("blur", function () {
+        unlockKeyboardSafe();
+        exitPointerLockSafe();
+        syncCaptureStatus();
+      });
+
+      window.addEventListener("focus", function () {
+        if (captureEngaged && getFullscreenElement()) {
+          lockKeyboardSafe();
+        }
+      });
+
+      window.addEventListener("beforeunload", function (event) {
+        if (webSettings.beforeunloadGuard && hasUserInteracted && window.__ultrakillWebStatus.ready && !allowPageNavigation) {
+          event.preventDefault();
+          event.returnValue = "";
+        }
+      });
+
+      canvas.addEventListener("webglcontextlost", function (event) {
+        event.preventDefault();
+        window.__ultrakillWebStatus.webglContextLost = true;
+        showFatalError("WebGL2 graphics context was lost (GPU reset or out of video memory). Reload the page to recover.");
+      });
+
+      canvas.addEventListener("webglcontextrestored", function () {
+        window.__ultrakillWebStatus.webglContextLost = false;
+      });
+
+      var capabilityError = checkBrowserCapabilities();
+      if (capabilityError) {
+        showFatalError(capabilityError);
+        return;
+      }
+
+      if (typeof createUnityInstance !== "function") {
+        showFatalError("Unity WebGL loader (Build/act2.loader.js) failed to load.");
+        return;
+      }
+
+      // Optional chunked-asset reassembly helper (used if post-processed for CDN limits)
+      function mergeFiles(fileParts, onChunkProgress) {
+        return new Promise(function (resolve, reject) {
+          var buffers = [];
+          var completed = 0;
+          function fetchPart(index) {
+            if (index >= fileParts.length) {
+              var mergedBlob = new Blob(buffers);
+              resolve(URL.createObjectURL(mergedBlob));
+              return;
+            }
+            fetch(fileParts[index]).then(function (response) {
+              if (!response.ok) {
+                throw new Error("HTTP " + response.status + " fetching " + fileParts[index]);
+              }
+              return response.arrayBuffer();
+            }).then(function (data) {
+              buffers.push(data);
+              completed += 1;
+              if (onChunkProgress) {
+                onChunkProgress(completed / fileParts.length);
+              }
+              fetchPart(index + 1);
+            }).catch(reject);
+          }
+          fetchPart(0);
+        });
+      }
+      window.__ultrakillMergeFiles = mergeFiles;
+
+      var buildUrl = "Build";
+      var config = {
+        dataUrl: buildUrl + "/act2.data",
+        frameworkUrl: buildUrl + "/act2.framework.js",
+        codeUrl: buildUrl + "/act2.wasm",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "Hakita",
+        productName: "ULTRAKILL",
+        productVersion: "4.1",
+        autoSyncPersistentDataPath: true,
+        showBanner: unityShowBanner
+      };
+
+      if (navigator.storage && typeof navigator.storage.persist === "function") {
+        navigator.storage.persist().catch(function () {});
+      }
+
+      function ensureIdbfsTimestampIndex(repairedOnce) {
+        return new Promise(function (resolve) {
+          if (!window.indexedDB) { resolve(); return; }
+          try {
+            var req = indexedDB.open("/idbfs", 21);
+            req.onupgradeneeded = function (e) {
+              var db = e.target.result;
+              var tx = e.target.transaction;
+              var store = db.objectStoreNames.contains("FILE_DATA")
+                ? tx.objectStore("FILE_DATA")
+                : db.createObjectStore("FILE_DATA");
+              if (!store.indexNames.contains("timestamp")) {
+                store.createIndex("timestamp", "timestamp", { unique: false });
+              }
+            };
+            req.onerror = function () { resolve(); };
+            req.onsuccess = function () {
+              var db = req.result;
+              if (!db.objectStoreNames.contains("FILE_DATA") || repairedOnce) {
+                db.close();
+                resolve();
+                return;
+              }
+              var tx = db.transaction("FILE_DATA", "readonly");
+              var store = tx.objectStore("FILE_DATA");
+              if (store.indexNames.contains("timestamp")) {
+                db.close();
+                resolve();
+                return;
+              }
+              var snapshot = [];
+              var cur = store.openCursor();
+              cur.onsuccess = function (ev) {
+                var cursor = ev.target.result;
+                if (cursor) {
+                  snapshot.push({ key: cursor.key, value: cursor.value });
+                  cursor.continue();
+                  return;
+                }
+                db.close();
+                var delReq = indexedDB.deleteDatabase("/idbfs");
+                delReq.onsuccess = function () {
+                  ensureIdbfsTimestampIndex(true).then(function () {
+                    if (!snapshot.length) { resolve(); return; }
+                    var r2 = indexedDB.open("/idbfs", 21);
+                    r2.onsuccess = function () {
+                      var db2 = r2.result;
+                      var wtx = db2.transaction("FILE_DATA", "readwrite");
+                      var wstore = wtx.objectStore("FILE_DATA");
+                      snapshot.forEach(function (item) { wstore.put(item.value, item.key); });
+                      wtx.oncomplete = function () { db2.close(); resolve(); };
+                      wtx.onerror = function () { db2.close(); resolve(); };
+                    };
+                    r2.onerror = function () { resolve(); };
+                  });
+                };
+                delReq.onerror = function () { resolve(); };
+              };
+              cur.onerror = function () { db.close(); resolve(); };
+            };
+          } catch (_) {
+            resolve();
+          }
+        });
+      }
+
+      setProgress(0);
+
+      async function prepareChunkedAssets() {
+        var manifestResp;
+        try {
+          manifestResp = await fetch(buildUrl + "/chunks.json", { cache: "no-store" });
+        } catch (_) {
+          return { blobUrls: [], progressBase: 0 };
+        }
+        if (!manifestResp || !manifestResp.ok) {
+          return { blobUrls: [], progressBase: 0 };
+        }
+        var manifest = await manifestResp.json();
+        if (!manifest || (!manifest.data && !manifest.wasm && !manifest.runtime)) {
+          return { blobUrls: [], progressBase: 0 };
+        }
+
+        if (manifest.streamingAssetsUrl) {
+          config.streamingAssetsUrl = manifest.streamingAssetsUrl;
+        }
+
+        var chapterKey = ((manifest.data && manifest.data.file) || "act2.data").replace(/\.[^.]+$/, "");
+        function transferSize(info, rawKey) {
+          return info ? (info.compressedSize || info[rawKey || "size"] || 0) : 0;
+        }
+        var totalBytes =
+          transferSize(manifest.runtime, "rawSize") +
+          transferSize(manifest.wasm, "size") +
+          transferSize(manifest.data, "size");
+        var loadedBytes = 0;
+        var blobUrls = [];
+        var progressCeiling = 0.72;
+
+        var currentStatusLabel = "";
+        function reportBytes(delta, label) {
+          loadedBytes += delta;
+          if (label) currentStatusLabel = label;
+          if (totalBytes > 0) {
+            setProgress(Math.min(progressCeiling, progressCeiling * (loadedBytes / totalBytes)), currentStatusLabel);
+          }
+        }
+
+        function resolvePartUrl(partPath) {
+          if (partPath.indexOf("../") === 0 || partPath.indexOf("/") === 0 || /^https?:\/\//i.test(partPath)) {
+            return partPath;
+          }
+          return buildUrl + "/" + partPath;
+        }
+
+        function openPartsStream(parts, labelPrefix, compression) {
+          if (compression === "gzip" && typeof DecompressionStream !== "function") {
+            throw new Error("Browser lacks DecompressionStream('gzip') for compressed assets.");
+          }
+          var partIdx = 0;
+          var reader = null;
+          var activeLabel = labelPrefix + "...";
+
+          var rawStream = new ReadableStream({
+            async pull(controller) {
+              while (true) {
+                if (!reader) {
+                  if (partIdx >= parts.length) {
+                    controller.close();
+                    return;
+                  }
+                  var idx = partIdx++;
+                  activeLabel = parts.length > 1
+                    ? (labelPrefix + " PART " + (idx + 1) + "/" + parts.length + "...")
+                    : (labelPrefix + "...");
+                  statusText.textContent = activeLabel;
+                  var partUrl = resolvePartUrl(parts[idx]);
+                  var resp = await fetch(partUrl);
+                  if (!resp.ok) {
+                    throw new Error("HTTP " + resp.status + " fetching " + partUrl);
+                  }
+                  if (resp.body && typeof resp.body.getReader === "function") {
+                    reader = resp.body.getReader();
+                  } else {
+                    var ab = await resp.arrayBuffer();
+                    var bytes = new Uint8Array(ab);
+                    if (bytes.byteLength) {
+                      reportBytes(bytes.byteLength, activeLabel);
+                      controller.enqueue(bytes);
+                    }
+                    return;
+                  }
+                }
+                var step = await reader.read();
+                if (step.done) {
+                  reader = null;
+                  continue;
+                }
+                if (step.value && step.value.byteLength) {
+                  reportBytes(step.value.byteLength, activeLabel);
+                  controller.enqueue(step.value);
+                  return;
+                }
+              }
+            },
+            cancel() {
+              if (reader && typeof reader.cancel === "function") {
+                try { reader.cancel(); } catch (_) {}
+              }
+            }
+          });
+
+          return compression === "gzip"
+            ? rawStream.pipeThrough(new DecompressionStream("gzip"))
+            : rawStream;
+        }
+
+        var chunksRoot = null;
+        var opfsDir = null;
+        if (navigator.storage && typeof navigator.storage.getDirectory === "function") {
+          try {
+            var root = await navigator.storage.getDirectory();
+            chunksRoot = await root.getDirectoryHandle("ultrakill-chunks", { create: true });
+            opfsDir = await chunksRoot.getDirectoryHandle(chapterKey, { create: true });
+          } catch (_) {
+            chunksRoot = null;
+            opfsDir = null;
+          }
+        }
+
+        var activeRuntimeDir = manifest.runtime && manifest.runtime.hash ? ("shared-" + manifest.runtime.hash) : "";
+        async function pruneStaleOpfsCaches(forceAllOther) {
+          if (!chunksRoot || typeof chunksRoot.entries !== "function") return;
+          try {
+            if (!forceAllOther && navigator.storage && typeof navigator.storage.estimate === "function") {
+              var est = await navigator.storage.estimate();
+              var needed = (manifest.data ? manifest.data.size : 0) + (64 * 1024 * 1024);
+              if (est && typeof est.quota === "number" && typeof est.usage === "number" && (est.quota - est.usage) > needed) {
+                return;
+              }
+            }
+            for await (var entry of chunksRoot.entries()) {
+              var name = entry[0];
+              if (name === chapterKey || (activeRuntimeDir && name === activeRuntimeDir)) {
+                continue;
+              }
+              try {
+                await chunksRoot.removeEntry(name, { recursive: true });
+              } catch (_) {}
+            }
+          } catch (_) {}
+        }
+
+        async function readBundleFromOpfs(targetDir, metaName, entries, rawTotal, expectedHash) {
+          var mh = await targetDir.getFileHandle(metaName);
+          var mf = await mh.getFile();
+          var meta = JSON.parse(await mf.text());
+          if (!meta || meta.hash !== expectedHash || meta.size !== rawTotal) {
+            return null;
+          }
+          var hitUrls = {};
+          for (var hi = 0; hi < entries.length; hi++) {
+            var hEnt = entries[hi];
+            var fh = await targetDir.getFileHandle(hEnt.binName);
+            var f = await fh.getFile();
+            if (!f || f.size !== hEnt.size) {
+              return null;
+            }
+            var hu = URL.createObjectURL(f.slice(0, f.size, hEnt.mime));
+            blobUrls.push(hu);
+            hitUrls[hEnt.kind] = hu;
+          }
+          return hitUrls;
+        }
+
+        async function streamBundleParts(parts, compression, entries, rawTotal, statusTag, writeFn) {
+          var streamReader = openPartsStream(parts, "DOWNLOADING " + statusTag, compression).getReader();
+          var entryIdx = 0;
+          var entryWritten = 0;
+          var totalUnpacked = 0;
+          while (true) {
+            var step = await streamReader.read();
+            if (step.done) break;
+            var buf = step.value;
+            if (!buf || !buf.byteLength) continue;
+            var offset = 0;
+            while (offset < buf.byteLength) {
+              while (entryIdx < entries.length && entries[entryIdx].size && entryWritten >= entries[entryIdx].size) {
+                entryIdx++;
+                entryWritten = 0;
+              }
+              if (entryIdx >= entries.length) {
+                throw new Error("Unexpected trailing bytes unpacking " + statusTag);
+              }
+              var cap = entries[entryIdx].size ? (entries[entryIdx].size - entryWritten) : (buf.byteLength - offset);
+              var take = Math.min(cap, buf.byteLength - offset);
+              var slice = buf.subarray(offset, offset + take);
+              await writeFn(entryIdx, slice);
+              entryWritten += take;
+              totalUnpacked += take;
+              offset += take;
+            }
+          }
+          if (rawTotal && totalUnpacked !== rawTotal) {
+            throw new Error("Unpacked " + statusTag + " size mismatch: got " + totalUnpacked + ", expected " + rawTotal);
+          }
+        }
+
+        // Shared unpacker for both single files (data) and multi-entry bundles (runtime).
+        async function resolveBundle(cacheKey, parts, compression, entries, rawTotal, expectedHash, targetDir, statusTag) {
+          if (!Array.isArray(parts) || !parts.length || !Array.isArray(entries) || !entries.length) {
+            return null;
+          }
+          var metaName = cacheKey + ".meta.json";
+
+          // 1. Check OPFS cache hit across all entries
+          if (targetDir) {
+            try {
+              var hitUrls = await readBundleFromOpfs(targetDir, metaName, entries, rawTotal, expectedHash);
+              if (hitUrls) {
+                reportBytes(transferSize({ compressedSize: expectedHash ? (rawTotal && manifest[cacheKey] && manifest[cacheKey].compressedSize) : 0, size: rawTotal }, "size"), "LOADING " + statusTag + " FROM OPFS CACHE...");
+                window.__ultrakillWebStatus.opfsCache[cacheKey] = "hit";
+                return hitUrls;
+              }
+            } catch (_) {}
+          }
+
+          // 2. Prune stale chapter caches if OPFS space is tight before streaming
+          await pruneStaleOpfsCaches(false);
+
+          async function tryStreamToOpfs() {
+            var writables = [];
+            var writeHandles = [];
+            try {
+              for (var wi = 0; wi < entries.length; wi++) {
+                var wh = await targetDir.getFileHandle(entries[wi].binName, { create: true });
+                if (typeof wh.createWritable !== "function") {
+                  throw new Error("OPFS createWritable unavailable");
+                }
+                writeHandles.push(wh);
+                writables.push(await wh.createWritable());
+              }
+              await streamBundleParts(parts, compression, entries, rawTotal, statusTag, function (ei, slice) {
+                return writables[ei].write(slice);
+              });
+              for (var ki = 0; ki < writables.length; ki++) {
+                await writables[ki].close();
+              }
+              var mo = await targetDir.getFileHandle(metaName, { create: true });
+              var mw = await mo.createWritable();
+              await mw.write(JSON.stringify({ hash: expectedHash, size: rawTotal }));
+              await mw.close();
+              var opfsUrls = {};
+              for (var oi = 0; oi < entries.length; oi++) {
+                var ff = await writeHandles[oi].getFile();
+                var ou = URL.createObjectURL(ff.slice(0, ff.size, entries[oi].mime));
+                blobUrls.push(ou);
+                opfsUrls[entries[oi].kind] = ou;
+              }
+              window.__ultrakillWebStatus.opfsCache[cacheKey] = "stored";
+              return opfsUrls;
+            } catch (err) {
+              for (var ai = 0; ai < writables.length; ai++) {
+                try { await writables[ai].abort(); } catch (_) {}
+              }
+              try { await targetDir.removeEntry(metaName); } catch (_) {}
+              for (var di = 0; di < entries.length; di++) {
+                try { await targetDir.removeEntry(entries[di].binName); } catch (_) {}
+              }
+              throw err;
+            }
+          }
+
+          if (targetDir) {
+            try {
+              return await tryStreamToOpfs();
+            } catch (_) {
+              await pruneStaleOpfsCaches(true);
+              try {
+                return await tryStreamToOpfs();
+              } catch (_) {}
+            }
+          }
+
+          // 3. Clean memory fallback (only runs when OPFS cannot hold the bundle)
+          var memChunks = entries.map(function () { return []; });
+          await streamBundleParts(parts, compression, entries, rawTotal, statusTag, function (ei, slice) {
+            memChunks[ei].push(slice.slice());
+          });
+          window.__ultrakillWebStatus.opfsCache[cacheKey] = "memory";
+          var fallbackUrls = {};
+          for (var fi = 0; fi < entries.length; fi++) {
+            var fb = new Blob(memChunks[fi], { type: entries[fi].mime });
+            memChunks[fi] = null;
+            var fu = URL.createObjectURL(fb);
+            blobUrls.push(fu);
+            fallbackUrls[entries[fi].kind] = fu;
+          }
+          return fallbackUrls;
+        }
+
+        if (manifest.runtime) {
+          var rt = manifest.runtime;
+          var sharedDir = null;
+          if (chunksRoot) {
+            try { sharedDir = await chunksRoot.getDirectoryHandle("shared-" + rt.hash, { create: true }); } catch (_) {}
+          }
+          var rtEntries = rt.entries.map(function (e) {
+            return { kind: e.kind, binName: e.kind + ".bin", size: e.size, mime: e.mime };
+          });
+          var rtUrls = await resolveBundle("runtime", rt.parts, rt.compression, rtEntries, rt.rawSize, rt.hash, sharedDir, "RUNTIME");
+          if (rtUrls) {
+            if (rtUrls.framework) config.frameworkUrl = rtUrls.framework;
+            if (rtUrls.wasm) config.codeUrl = rtUrls.wasm;
+          }
+        } else if (manifest.wasm) {
+          var wRes = await resolveBundle("wasm", manifest.wasm.parts, manifest.wasm.compression, [
+            { kind: "wasm", binName: "wasm.bin", size: manifest.wasm.size, mime: "application/wasm" }
+          ], manifest.wasm.size, manifest.wasm.hash, opfsDir, "WASM");
+          if (wRes && wRes.wasm) config.codeUrl = wRes.wasm;
+        }
+
+        if (manifest.data) {
+          var dRes = await resolveBundle("data", manifest.data.parts, manifest.data.compression, [
+            { kind: "data", binName: "data.bin", size: manifest.data.size, mime: "application/octet-stream" }
+          ], manifest.data.size, manifest.data.hash, opfsDir, "DATA");
+          if (dRes && dRes.data) config.dataUrl = dRes.data;
+        }
+
+        return { blobUrls: blobUrls, progressBase: progressCeiling };
+      }
+
+      Promise.all([ensureIdbfsTimestampIndex(false), prepareChunkedAssets()])
+        .then(function (results) {
+          var chunkState = results[1] || { blobUrls: [], progressBase: 0 };
+          var base = chunkState.progressBase || 0;
+          return createUnityInstance(canvas, config, function (unityProg) {
+            setProgress(base + (1 - base) * (Number(unityProg) || 0));
+          }).then(function (unityInstance) {
+            chunkState.blobUrls.forEach(function (u) {
+              try { URL.revokeObjectURL(u); } catch (_) {}
+            });
+            return unityInstance;
+          });
+        })
+        .then(function (unityInstance) {
+          window.unityInstance = unityInstance;
+          window.__ultrakillWebStatus.ready = true;
+          setProgress(1);
+          loadingOverlay.classList.add("is-hidden");
+          setTimeout(function () {
+            loadingOverlay.style.display = "none";
+          }, 320);
+          focusAndLockCanvas(false);
+          try {
+            if (sessionStorage.getItem("ultrakill_resume_fullscreen") === "1") {
+              sessionStorage.removeItem("ultrakill_resume_fullscreen");
+              if (!getFullscreenElement()) {
+                unityShowBanner("Click anywhere on the game to resume fullscreen & mouse lock.", "warning");
+                var lastItem = warningBanner.lastElementChild;
+                if (lastItem) lastItem.setAttribute("data-uk-resume-banner", "1");
+              }
+            }
+          } catch (_) {}
+        })
+        .catch(function (message) {
+          showFatalError(message);
+        });
+    })();
+  </script>
+</body>
+</html>

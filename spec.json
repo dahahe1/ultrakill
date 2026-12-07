@@ -37,6 +37,12 @@
         "      registerOfflineSw();\n",
         ""
       ]
+    ],
+    "assets/gdrive-sync.js": [
+      [
+        "  var ENABLE_GOOGLE_DRIVE_SYNC = true;\n",
+        "  var ENABLE_GOOGLE_DRIVE_SYNC = false;\n"
+      ]
     ]
   }
 }

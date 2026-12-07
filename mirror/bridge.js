@@ -30,6 +30,9 @@
   // The page's own address (set by the host site). Code that resolves paths
   // against location.href or document.URL instead of <base> lands here.
   var ROOT = typeof window.__jsdRoot === 'string' ? window.__jsdRoot : null;
+  // The page's folder inside the game, when the host could not put it in the
+  // page's address (a site opened from a file cannot change it).
+  var SUB = typeof window.__jsdSub === 'string' ? window.__jsdSub : '';
   var refs = M.refs.map(function (r) { return r || HOME; });
   var files = M.files;
   var gunzip = {};
@@ -60,7 +63,7 @@
       if (slash < 0) return null;
       p = rest.slice(slash + 1);
     } else if (ROOT && a.indexOf(ROOT) === 0) {
-      p = a.slice(ROOT.length);
+      p = SUB + a.slice(ROOT.length);
     } else {
       return null;
     }

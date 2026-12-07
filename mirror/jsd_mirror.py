@@ -469,6 +469,12 @@ def main():
         return
 
     remote = args.remote or 'https://github.com/%s.git' % spec['repo']
+    if args.push:
+        # jsDelivr fails at random ("Failed to fetch the requested commit") for a
+        # repo with no branch, even though the tagged commits exist.
+        heads = subprocess.run(['git', 'ls-remote', '--heads', remote], capture_output=True)
+        if heads.returncode == 0 and not heads.stdout.strip():
+            raise SystemExit(f'{spec["repo"]} has no branch: push a main branch first (publish.sh does)')
     g = GitShards(work, remote, args.push)
     fingerprint = plan_fingerprint(shards)
     reuse = json.load(open(args.reuse)) if args.reuse else None

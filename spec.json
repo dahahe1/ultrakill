@@ -2,9 +2,41 @@
   "repo": "dahahe1/ultrakill",
   "tagPrefix": "s",
   "sources": [
-    { "github": "NarmakTwo/UltimaCaedes", "ref": "master", "dir": "web-build" }
+    {
+      "github": "NarmakTwo/UltimaCaedes",
+      "ref": "master",
+      "dir": "web-build"
+    }
   ],
-  "exclude": ["^offline\\.html$", "^launcher\\.html$"],
-  "pages": ["index.html", "prelude/index.html", "act1/index.html", "act2/index.html", "act3/index.html", "secrets/index.html"],
-  "home": ["\\.(html|js|json|ttf|css|ico|png)$"]
+  "exclude": [
+    "^offline\\.html$",
+    "^launcher\\.html$"
+  ],
+  "pages": [
+    "index.html",
+    "prelude/index.html",
+    "act1/index.html",
+    "act2/index.html",
+    "act3/index.html",
+    "secrets/index.html"
+  ],
+  "home": [
+    "\\.(html|js|json|ttf|css|ico|png)$"
+  ],
+  "patch": {
+    "index.html": [
+      [
+        "        <div class=\"credit-line\">\n          <a href=\"./offline.html?mode=single\" style=\"color: var(--uk-gold); text-decoration: underline;\">Single-File HTML</a>\n          <span> · </span>\n          <a href=\"./offline.html?mode=pak\" style=\"color: var(--uk-gold); text-decoration: underline;\">Dual-File (.PAK) Downloader</a>\n          <span> · </span>\n          <a href=\"./launcher.html\" style=\"color: var(--uk-ink); text-decoration: underline;\">.PAK Launcher</a>\n        </div>\n        <div class=\"credit-line\">\n          <span>port by kamran</span>\n          <span> · </span>\n          <a href=\"/privacy-policy\" style=\"color: var(--uk-ink); text-decoration: underline;\">Privacy Policy</a>\n          <span> · </span>\n          <a href=\"/tos\" style=\"color: var(--uk-ink); text-decoration: underline;\">Terms of Service</a>\n        </div>\n",
+        "        <div class=\"credit-line\">\n          <span>port by kamran</span>\n        </div>\n"
+      ],
+      [
+        "        renderOfflineSettingsRows(list);\n",
+        ""
+      ],
+      [
+        "      registerOfflineSw();\n",
+        ""
+      ]
+    ]
+  }
 }

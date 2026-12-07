@@ -1,0 +1,10 @@
+{
+  "repo": "dahahe1/ultrakill",
+  "tagPrefix": "s",
+  "sources": [
+    { "github": "NarmakTwo/UltimaCaedes", "ref": "master", "dir": "web-build" }
+  ],
+  "exclude": ["^offline\\.html$", "^launcher\\.html$"],
+  "pages": ["index.html", "prelude/index.html", "act1/index.html", "act2/index.html", "act3/index.html", "secrets/index.html"],
+  "home": ["\\.(html|js|json|ttf|css|ico|png)$"]
+}
